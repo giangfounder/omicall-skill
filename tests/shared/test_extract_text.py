@@ -2,7 +2,7 @@
 
 Thiếu python-docx / openpyxl / pymupdf thì test tương ứng SKIP. Không gọi mạng.
 """
-import importlib.util
+import importlib
 import shutil
 import subprocess
 import sys
@@ -15,7 +15,12 @@ SCRIPT = ROOT / "shared" / "scripts" / "extract_text.py"
 
 
 def has(mod):
-    return importlib.util.find_spec(mod) is not None
+    # import thật: máy có chính sách chặn DLL (lxml của python-docx) vẫn find_spec thấy nhưng import lỗi → SKIP
+    try:
+        importlib.import_module(mod)
+        return True
+    except Exception:
+        return False
 
 
 HAS_PDF = has("pymupdf") or has("fitz")
