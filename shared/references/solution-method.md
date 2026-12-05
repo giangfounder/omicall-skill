@@ -32,6 +32,7 @@ Ghi phiếu ra `<scratch>/problem_card.json` rồi chạy `python "<thư mục s
 3. AI (bot, callbot, phân tích) khi cần hiểu ngôn ngữ.
 4. **OMIFlow chỉ để phản ứng và nối**: rẽ nhánh, trì hoãn/SLA, gọi hệ thống ngoài, thông báo, kết nối bot với dữ liệu.
 Mỗi sự thật chỉ giữ ở một nơi: định tuyến ở tổng đài, SLA ở chủ đề phiếu, phân lead ở cấu hình phân bổ; flow không lặp lại.
+**Nhiều flow chạy trên cùng một tập khách** (chiến dịch nhiều kênh, nhiều ngày): trạng thái chung nằm ở **module Khách hàng** (thuộc tính, trạng thái nhiều cấp), không ở file. Mỗi flow: đọc module → kiểm điều kiện → chạy → ghi kết quả về module, để flow sau thấy kết quả flow trước. File/sFTP/hệ thống ngoài chỉ là đường nạp vào và xuất ra của module, không nối thẳng vào flow.
 
 ## 3. Ghép thành chuỗi Sự kiện → Điều kiện → Hành động
 Viết chuỗi ra, rồi kiểm ba điểm nối hay hỏng:
@@ -50,6 +51,11 @@ Mỗi mắt xích ghi: năng lực · skill · đường (MCP → script API →
 
 ## 6. Kế hoạch dựng
 Danh sách việc ghi theo thứ tự mục 3, mỗi việc: công cụ (script/MCP) · chạy thử (`--mode pre`, dry-run) · ghi · GET lại kiểm (`--mode post`) · cổng duyệt của user. Việc nhiều artefact phụ thuộc nhau: `parallel.md` mục 2 và 5; ghi vào từ 2 skill trở lên thì giao `omicall-assistant` điều phối (thứ tự đợt và cổng: `orchestration.md` mục 2 của skill đó).
+
+## 6b. Tài liệu khách
+- Đọc **mọi file trong thư mục**, cả hình/sơ đồ nhúng và sheet ẩn (`extract_text.py` báo WARN khi xlsx có hình nhúng: giải nén `xl/media/` rồi mở xem) trước khi kết luận "tài liệu không có".
+- Khách gửi gói phiên bản mới: xác định nguồn chuẩn, đánh dấu bản cũ là lịch sử; mục khách ghi HOLD / chờ duyệt không coi là đã chốt; quyết định cũ mâu thuẫn với bản mới thì hỏi lại.
+- Ngành có quy định (ngân hàng, bảo hiểm, y tế): lời thoại, nhánh, nhãn phải truy được về một ô nguồn; chỗ nguồn thiếu thì liệt kê và hỏi, không tự điền. User hỏi "kiểm tra" thì chỉ báo điều tài liệu ghi, đề xuất để riêng.
 
 ## 7. Học theo năng lực, không theo ca
 Khi hoàn thành một bài toán, chỉ cập nhật cái tái dùng được: dòng năng lực trong `system-model.md` (đường mới, trạng thái mới), gotcha nền tảng trong reference của skill. Không ghi chi tiết nghiệp vụ hay dữ liệu của khách.

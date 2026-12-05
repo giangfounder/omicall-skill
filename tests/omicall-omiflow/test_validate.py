@@ -68,6 +68,15 @@ class ValidateFlowTest(unittest.TestCase):
         self.assertEqual(rc, 0, out)
         self.assertIn('WARN X9', out)
 
+    def test_empty_string_next_node_is_no_link(self):
+        # editor lưu nút cuối (INFO_DIALOG) là next_nodes:[""], flow vẫn chạy (✔ 11/2026)
+        flow = load_base()
+        targets = {e['source'] for e in flow['edges']['connections']}
+        leaf = next(n for n in flow['nodes'] if n['id'] not in targets and not n.get('next_nodes'))
+        leaf['next_nodes'] = ['']
+        rc, out = self.run_validator(flow)
+        self.assertEqual(rc, 0, out)
+
     def test_missing_edge(self):
         flow = load_base()
         flow['edges']['connections'].pop()

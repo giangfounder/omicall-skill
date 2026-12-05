@@ -7,7 +7,8 @@
   ],
   "emails": [
     {"value": "email@x.com", "ly_do": "email mẫu trong omicall-chatbot-gen-ai/references/omicall-public-api.md"},
-    {"value": "user@example.com", "ly_do": "domain example.com dành cho ví dụ (RFC 2606)"}
+    {"value": "user@example.com", "ly_do": "domain example.com dành cho ví dụ (RFC 2606)"},
+    {"value": "member_services@outlook.com", "ly_do": "địa chỉ hệ thống Microsoft gửi thư thông báo Outlook; flow email phải lọc (omicall-omiflow/references/playbook.md, Email)"}
   ],
   "tenant_domains": [
     {"value": "congtyabc", "ly_do": "tên tenant ví dụ trong README.md"},

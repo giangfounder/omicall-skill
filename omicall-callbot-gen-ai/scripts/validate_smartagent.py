@@ -27,6 +27,11 @@ Mã X<n> = mục bổ sung:
       hệ thống chuyển nút ngay khi đủ biến → gửi dữ liệu/cúp máy trước khi khách xác nhận — WARN
       (cách đúng: ý định thu biến để trống nút kế tiếp → ý định "khách xác nhận" → phân loại/API; agent-config-guide mục 4)
   X14 (build_smartagent.py in ra, không phải validator) intent kind collect không có ý định confirm — WARN
+  X17 mã biến thu thập khác "var_" + tên biến bỏ dấu: lưu bằng editor giao diện đổi mã theo tên (✔ 11/2026),
+      ý định mất biến trong khi webhook giữ mã cũ → mất dữ liệu — WARN
+  X18 ô hỏi lại khi im lặng (repeat_contents) và câu kết thúc (prompt_end_conv) được đọc nguyên văn (✔ 11/2026):
+      nội dung giống chỉ dẫn ("Khách chưa trả lời…", "Hỏi lại…") — WARN
+  --allow-no-transfer "<lý do>": bot được duyệt không chuyển máy (vd ngoài giờ) → X2 hạ từ FAIL xuống WARN
   X16 biến thu ở >= 2 ý định mà collect_variables[].remember chưa bật (Ghi nhớ thông tin) → bot hỏi lại — WARN
   X15 TRANSFER_CALL: runtime data.actionType khớp editor (datas.actionType, datas.transferType, orgDatas[].datas.transferType,
       trường nào có thì so); typeOptions[actionType] có option thì data.ids phải nằm trong value của các option đó.
@@ -47,6 +52,16 @@ import tts_lint  # noqa: E402
 
 PLACEHOLDER_RE = re.compile(r"<[A-Za-z_À-ỹ][^<>\n]{0,60}>")
 SYSTEM_IDS = ("bot_can_not_answer", "customer_not_response")
+SPOKEN_KEYS = ("repeat_contents", "repeatContent", "repeatContents", "prompt_end_conv", "promptEndConv")
+INSTRUCTION_RE = re.compile(r"^\s*(nếu |khi )?(khách|hỏi lại|nhắc lại|hướng dẫn|bot |agent )|nhẹ nhàng|lịch sự hỏi", re.I)
+VN_FROM = "àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ"
+VN_TO = "aaaaaaaaaaaaaaaaaeeeeeeeeeeeiiiiiooooooooooooooooouuuuuuuuuuuyyyyyd"
+VN_TABLE = str.maketrans(VN_FROM + VN_FROM.upper(), VN_TO + VN_TO.upper())
+
+
+def code_from_name(name):
+    """Mã editor tự sinh khi lưu: "var_" + tên bỏ dấu, chữ thường, khoảng trắng → "_" (đối chiếu 2 bản GET 11/2026)."""
+    return "var_" + re.sub(r"[^a-z0-9]+", "_", (name or "").translate(VN_TABLE).lower()).strip("_")
 
 
 class Report:
@@ -214,7 +229,7 @@ def check_transfer_type(sc, r, context=None):
                 r.ok("X15", "TRANSFER_CALL %s actionType %s khớp editor và loại id" % (n.get("id"), rt))
 
 
-def check(sc, mode, sent=None, context=None):
+def check(sc, mode, sent=None, context=None, allow_no_transfer=None):
     r = Report()
     s = sc.s
     if sc.begin is None:
@@ -421,17 +436,19 @@ def check(sc, mode, sent=None, context=None):
         r.add("WARN", "C11", "is_publish chỉ để tham khảo, Cần xác nhận ngữ nghĩa; không dùng để biết đã xuất bản", "is_publish")
 
     # X2
+    x2_level = "WARN" if allow_no_transfer else "FAIL"
+    x2_note = ("(được duyệt không chuyển máy: %s) " % allow_no_transfer) if allow_no_transfer else ""
     cond = next((c for c in sc.rt_conds if c.get("id") == "bot_can_not_answer"), None)
     bca = sc.analyze.get("bot_can_not_answer") if isinstance(sc.analyze.get("bot_can_not_answer"), dict) else {}
     t1 = (cond or {}).get("next_node")
     t2 = bca.get("next_node")
     edge_t = [e.get("target") for e in sc.conns if e.get("source") == sc.begin_id and e.get("sourceHandle") == "bot_can_not_answer"]
     if not t1 or not t2 or not edge_t:
-        r.add("FAIL", "X2", "bot_can_not_answer phải nối TRANSFER_CALL ở cả condition.next_node (%s), ai_analyze.bot_can_not_answer.next_node (%s) và connection (%s)" % (t1, t2, edge_t), "nodes[%d].ai_agent_config.ai_analyze.bot_can_not_answer" % sc.begin_idx)
+        r.add(x2_level, "X2", x2_note + "bot_can_not_answer phải nối TRANSFER_CALL ở cả condition.next_node (%s), ai_analyze.bot_can_not_answer.next_node (%s) và connection (%s)" % (t1, t2, edge_t), "nodes[%d].ai_agent_config.ai_analyze.bot_can_not_answer" % sc.begin_idx)
     elif not (t1 == t2 and edge_t == [t1]):
-        r.add("FAIL", "X2", "bot_can_not_answer lệch: condition=%s, ai_analyze=%s, connection=%s" % (t1, t2, edge_t), "nodes[%d].ai_agent_config.ai_analyze.bot_can_not_answer.next_node" % sc.begin_idx)
+        r.add(x2_level, "X2", x2_note + "bot_can_not_answer lệch: condition=%s, ai_analyze=%s, connection=%s" % (t1, t2, edge_t), "nodes[%d].ai_agent_config.ai_analyze.bot_can_not_answer.next_node" % sc.begin_idx)
     elif not sc.actions_of(sc.node_by_id.get(t1) or {}, "TRANSFER_CALL"):
-        r.add("FAIL", "X2", "bot_can_not_answer trỏ tới %s không phải node TRANSFER_CALL" % t1, "connections")
+        r.add(x2_level, "X2", x2_note + "bot_can_not_answer trỏ tới %s không phải node TRANSFER_CALL" % t1, "connections")
     else:
         r.ok("X2", "bot_can_not_answer → %s khớp 3 chỗ" % t1)
 
@@ -536,6 +553,27 @@ def check(sc, mode, sent=None, context=None):
     if x16:
         r.ok("X16", "biến dùng ở nhiều ý định đều bật Ghi nhớ thông tin")
 
+    # X17 mã biến khớp tên (editor đổi mã theo tên khi lưu)
+    x17 = True
+    for j, v in enumerate(cvs):
+        code, name = v.get("variable_code"), v.get("variable_name")
+        if code and name and code != code_from_name(name):
+            r.add("WARN", "X17", "biến '%s' mã %s khác %s: lưu bằng giao diện sẽ đổi mã và làm rơi biến khỏi ý định/webhook — "
+                  "đặt mã = var_ + tên bỏ dấu" % (name, code, code_from_name(name)),
+                  "nodes[%d].ai_agent_config.collect_variables[%d].variable_code" % (sc.begin_idx, j))
+            x17 = False
+    if x17:
+        r.ok("X17", "mã biến thu thập khớp tên biến")
+
+    # X18 câu im lặng/kết thúc là lời nói thật
+    x18 = True
+    for path, val in walk_strings(s):
+        if any(k in path for k in SPOKEN_KEYS) and INSTRUCTION_RE.search(val):
+            r.add("WARN", "X18", "câu này được đọc nguyên văn ra loa nhưng giống chỉ dẫn: '%s' — ghi câu bot nói thật" % val[:80], path)
+            x18 = False
+    if x18:
+        r.ok("X18", "câu hỏi lại/kết thúc là lời nói")
+
     # X8
     x8 = True
     for path, val in walk_strings(s):
@@ -582,6 +620,7 @@ def main(argv=None):
     ap.add_argument("--sent", help="payload đã gửi (dùng ở mode post)")
     ap.add_argument("--mode", choices=("pre", "post"), default="pre")
     ap.add_argument("--context", help="tenant_context.json")
+    ap.add_argument("--allow-no-transfer", metavar="LY_DO", help="user đã duyệt bot không chuyển máy (X2 thành WARN); ghi lý do")
     a = ap.parse_args(argv)
     try:
         s = load_json(a.file)
@@ -593,7 +632,7 @@ def main(argv=None):
     if not isinstance(s, dict):
         print("File không phải object JSON của script", file=sys.stderr)
         return 2
-    r = check(Script(s), a.mode, sent, ctx)
+    r = check(Script(s), a.mode, sent, ctx, a.allow_no_transfer)
     for line in r.lines:
         print(line)
     print("RESULT %s" % ("FAIL" if r.fail else "PASS"))

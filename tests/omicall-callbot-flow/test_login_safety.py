@@ -79,7 +79,7 @@ class TestLoginSafety(unittest.TestCase):
     def test_upload_excel_single_label(self):
         api = read(REFS / "api-reference.md")
         row = next(l for l in api.splitlines() if "`callbot/training/upload_excel`" in l)
-        self.assertIn("Kiểm chứng qua giao diện; gọi trực tiếp bằng API: chưa", row)
+        self.assertIn("✔ Gọi thẳng API được", row)  # đã gọi thẳng API 12/2026 (push_training.py)
         for rel, txt in own_files((".md", ".json")):
             for ln in txt.splitlines():
                 if ln == row:

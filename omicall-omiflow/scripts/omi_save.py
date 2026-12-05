@@ -21,6 +21,7 @@ Payload còn giá trị đã che ('***', 'Bearer ***', "***" trong chuỗi JSON 
 Callbot/callflow: --new xoá id/uuid/public_key (tạo kịch bản mới); --update bắt buộc payload có CẢ id lẫn uuid và cờ
 --confirm-update (script đang gắn hotline có thể chạy bản mới ngay — Cần xác nhận; kiểm list_hotlines bằng MCP).
 --context <tenant_context.json>: chuyền cho validator ở cả mode pre và post (mọi validator nhận --context).
+--allow-no-transfer "<lý do>" (chỉ callbot): user đã duyệt bot không chuyển máy, validator hạ X2 thành WARN.
 Riêng callflow --update: chuyền thêm cho verify_callflow.py mode post --base <file --base> hoặc --base-version <version
 bản mới nhất lấy ở bước guard> (để kiểm C7 version tăng).
 --dry-run: chạy validator pre rồi chỉ in request (Authorization đã che), không gửi gì.
@@ -260,6 +261,8 @@ def main(argv=None):
     ap.add_argument('--dry-run', action='store_true')
     ap.add_argument('--out-dir')
     ap.add_argument('--context', help='tenant_context.json (chuyền cho validator mode pre/post)')
+    ap.add_argument('--allow-no-transfer', metavar='LY_DO',
+                    help='callbot: user đã duyệt bot không chuyển máy (vd ngoài giờ) → validator hạ X2 xuống WARN; ghi lý do')
     a = ap.parse_args(argv)
     if hasattr(sys.stdout, 'reconfigure'):
         sys.stdout.reconfigure(encoding='utf-8', errors='replace')
@@ -298,6 +301,10 @@ def run(a):
     if a.context and not os.path.isfile(a.context):
         raise Stop(2, 'không thấy file --context %s' % a.context)
     vextra = ['--context', a.context] if a.context else []
+    if a.allow_no_transfer:
+        if a.kind != 'callbot':
+            raise Stop(2, '--allow-no-transfer chỉ dùng cho kind callbot')
+        vextra += ['--allow-no-transfer', a.allow_no_transfer]
     masked = masked_paths(payload)
     if masked:
         raise Stop(2, 'payload còn %d giá trị đã che (***): %s%s — lưu sẽ ghi đè bí mật thật bằng "***". Dùng bản GET '

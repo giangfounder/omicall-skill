@@ -81,6 +81,18 @@ Bổ sung đã kiểm chứng bằng GET (✔ UI 11/2026, flow trigger API):
 - `name_mappings`: nút `{"id","type":"ZALO_PERSONAL_MESSAGE","intentsOptNode":[],"collectionInfo":[]}`; trigger API `{"id","type":"BEGIN","isFirstNode":true,"actionType":"WEB_HOOK"}`.
 - Bẫy UI: ngăn mở từ "Bước tiếp theo" của nút khác có danh sách "Biến liên kết tuỳ chỉnh" rỗng → gõ tay `{{mã}}` hoặc mở nút từ canvas. Lần "Lưu lại" đầu có thể làm editor chỉ còn "Xuất bản" (khi nào: Cần xác nhận) → `api-reference.md` mục *Vỏ flow tối thiểu và lần "Lưu lại" đầu*. URL webhook → `api-reference.md` mục *Ba loại id và URL webhook* (ghi chú chứa URL cập nhật theo GET cuối). Nút ✕ đóng ngăn nằm đè logo trang chủ: bấm 2 lần là rời trang, mất flow chưa lưu. Agent bấm "Xuất bản" hoặc "Cập nhật" trong hộp URL có thể bị hệ thống phân quyền chặn → để user tự bấm.
 
+### 2.7 AI_ANALYZE — Phân tích thông tin theo ý định [verify JSON: GET 12/2026, flow nháp dựng trên UI]
+Phân loại một đoạn nội dung theo **ý định của Kho tri thức callbot** (cùng mô hình NLU với Callbot NORMAL), mỗi ý định một nhánh. Chỉ trả **ý định, không trả thực thể** → cần giá trị (ngày hẹn, số tiền) thì thêm `COLLECT_INFO` sau nhánh. Dropdown ý định trong nút liệt kê ý định đã huấn luyện của tenant; trước khi dựng phải huấn luyện xong.
+```json
+{"id":"<node_id>","node_type":"AI_ANALYZE","position":{"x":"677","y":"100"},"width":334.0,"height":352.0,
+ "collapse_obj":{"NEXT_STEP":false,"<id ý định 1>":false},
+ "ai_analyze":{"content":"{{social_content}}","conditions":[
+   {"id":"<id ý định trong Kho tri thức>","intent_code":"<mã ý định>","percent":40,"next_node":"<node_id đích>"}]}}
+```
+- `content`: đoạn cần phân tích; `{{social_content}}` = tin nhắn khách vừa gửi (flow đón chat). `percent`: ngưỡng độ tin cậy (mặc định 40).
+- Editor giữ thêm `name_mappings.intentOptions[]` (danh sách ý định cho dropdown); bản GET đủ để chép làm mẫu.
+- Dùng được để dựng **chat theo kịch bản cố định** (Zalo cá nhân, OA) ngay trong OMIFlow: đón tin → `AI_ANALYZE` → nhánh trả lời → chờ tin tiếp. Không cần OmiBot (gói có thể giới hạn số OmiBot, xem `total_omi_bot`), dùng chung dữ liệu huấn luyện với callbot.
+
 ### 2.6 MARKETING → AUTOCALL (Gọi tự động, đọc TTS) [verify JSON]
 ```json
 {"node_type":"MARKETING","actions":[{"id":"<a>","type":"AUTOCALL","data":{"name":"<tên phiên>",

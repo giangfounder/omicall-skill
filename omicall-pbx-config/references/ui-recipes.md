@@ -58,6 +58,9 @@ Thông báo đỏ biến mất nhanh: cài MutationObserver trước thao tác (
 | Bộ trạng thái khách | `/config/attribute/customer/status` | `tenant_survey.py` |
 | Tương tác phím | `/config/switchboard/key-interaction/list` | `config_survey.py` |
 | Quay số tự động | `/marketing/auto-call/create` | — |
+| Tích hợp: nhà cung cấp Email (gửi) | `/config/company/integrated/email` (Thêm mới → Email SMTP: Gmail mật khẩu ứng dụng · Outlook "chỉ tài khoản doanh nghiệp" email+mật khẩu · Email cá nhân: máy chủ thư đến/đi + PORT ở Nâng cao; ✔ UI 12/2026) | — |
+| Tích hợp: kênh tương tác (nhận email vào hội thoại) | `/config/company/integrated/interactive-channel` (mục "Email SMTP (x/y Email)": y = hạn mức gói, 0/0 thì không thêm được) | `get_all_channels` (`email_smtp`) |
+| Phiếu ghi (chi tiết) | `/ticket/detail/<id>` | `search_tickets` |
 Script nằm ở `<thư mục skill>/scripts/` của skill phụ trách (bảng skill trong SKILL.md, mục "Gọi skill liên quan").
 
 ## 4. Công thức theo thao tác (nhãn lấy từ các lệnh `find` đã chạy trong phiên thật 10–11/2026, chưa đi lại trọn từng chuỗi)
@@ -80,8 +83,16 @@ Nhãn là chữ hiển thị để `find`; mốc là nhãn chứng tỏ màn hì
 | Tương tác phím | "Tương tác phím" | "Thêm mới" → tên ("Tối đa 48 ký tự") → phím ("[0-9] Tối đa 1 ký tự") → "Kích hoạt Webhook" | `config_survey.py` |
 | Biểu mẫu | "Thêm biểu mẫu" | "Thêm biểu mẫu" → "Tên biểu mẫu" → "Thêm trường dữ liệu" → "Lưu lại" (Xuất bản = công khai: user bấm) | JS mục 2 |
 | Quay số tự động | "Quay số tự động" | "Marketing" → "Quay số tự động" → "Thêm mới" | — |
+| Kho tri thức callbot: xoá hết câu huấn luyện (chỉ khi user yêu cầu) | "Đặt lại dữ liệu" (cuối cột trái; pane hẹp thì nới ≥1280 mới thấy) | "Đặt lại dữ liệu" → "Xóa hết toàn bộ dữ liệu đã đào tạo" → xác nhận. KHÔNG chọn "Xóa hết dữ liệu đào & Đào tạo lại dữ liệu hệ thống" (nạp lại dữ liệu mẫu) trừ khi user yêu cầu. Không lặp `training/delete_v2` để xoá hết (mỗi lần gọi một lượt huấn luyện bị huỷ) | `training/search_v3` `total_items == 0` (✔ 12/2026) |
+| Kho tri thức callbot: xuất Excel kèm thực thể | "Dữ liệu đã đào tạo" | tick 1 dòng (hiện ô chọn đầu bảng) → mũi tên ▾ → "Chọn tất cả" → "…" → "Xuất File Excel" (file về thư mục Downloads) → **bỏ chọn ngay** (cùng menu có "Xóa mục đã chọn") | file trong Downloads (✔ 12/2026) |
 
 Không có trong bảng: canvas kéo nối cạnh (dùng API sửa `edges` + `name_mappings`, `ui-build-and-test.md` mục 5), danh sách chọn tự vẽ (một ảnh `zoom`).
+
+Mẹo đã gặp (✔ 10–11/2026):
+- Dán văn bản dài vào ô nhập React: Ctrl+V không chạy trong khung trình duyệt. Đặt giá trị bằng native value setter (`Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set`) rồi phát sự kiện `input` (bubbles); đọc lại ô để kiểm.
+- Editor callbot/flow mở ra trống: bấm nút fit view (`.react-flow__controls-fitview`), không phải mất dữ liệu.
+- Nút "Cập nhật" của editor callbot bị panel che: đóng panel (nút x) trước khi bấm.
+- Khung trình duyệt hẹp làm mất cột/nút: `resize_window` 1440x900 khi thao tác, trả về `desktop` khi xong.
 
 ## 5. Thao tác mới chưa có công thức
 Lần đầu làm: được phép tối đa 2 ảnh `scale` 0.5 để định hướng, rồi chuyển sang `find` + ref. Xong việc, thêm một dòng vào bảng mục 4 (mốc, chuỗi nhãn, cách kiểm) ở `shared/references/ui-recipes.md` của repo nguồn, không ghi tên khách hay dữ liệu thật (đoạn dưới). Lần sau không chụp lại.

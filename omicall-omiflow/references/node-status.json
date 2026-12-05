@@ -232,12 +232,12 @@
  {
   "type": "AI_ANALYZE",
   "side": "runtime",
-  "status": "enum",
+  "status": "verified",
   "builder": "khong",
   "template": null,
-  "source": "references/node-catalog.md#2. Loại nút",
-  "verified_on": null,
-  "ui_hint": "Logic → Phân tích thông tin"
+  "source": "references/node-condition.md#2.7 AI_ANALYZE",
+  "verified_on": "2026-12",
+  "ui_hint": "Logic → Phân tích thông tin; chọn ý định đã huấn luyện trong dropdown"
  },
  {
   "type": "INFO_DIALOG",

@@ -7,7 +7,7 @@
 | 1a–1c | WEB_HOOK, GENERAL cuộc gọi, GENERAL phiếu ghi mới (JSON) | `node-trigger.md` |
 | 1d | PERIOD "Trước khi" N ngày theo thuộc tính Ngày của khách (JSON) | `node-trigger.md` |
 | 2 | Bảng loại nút | file này |
-| 2.1–2.6 | CONDITION, DELAY, COLLECT_INFO, DESCRIPTION, ZALO_PERSONAL_MESSAGE, MARKETING AUTOCALL (JSON) | `node-condition.md` |
+| 2.1–2.7 | CONDITION, DELAY, COLLECT_INFO, DESCRIPTION, ZALO_PERSONAL_MESSAGE, MARKETING AUTOCALL, AI_ANALYZE (JSON) | `node-condition.md` |
 | 2.6b | MARKETING AUTOCALL loại AI Callbot (Voice_bot, JSON) | `node-condition.md` |
 | 3 | Bảng hành động | file này |
 | 3.1 | ADD_TICKET (JSON) | `node-action-ticket.md` |
@@ -49,7 +49,7 @@ Mọi node có chung khung: `id, is_first_node, description, description_type, c
 | `CONDITION` | Logic → Điều kiện | Rẽ nhánh theo nhiều *trường hợp*; `next_nodes` của node = nhánh "Bước tiếp theo" (else) | [verify JSON] |
 | `DELAY` | Logic → Trì hoãn (Delay) | Chờ khoảng thời gian, chờ đến khung giờ, hoặc chờ đến khi thoả điều kiện | [verify JSON] |
 | `RANDOM` | Logic → Random | Chia nhánh ngẫu nhiên theo tỉ lệ (A/B test kịch bản, phân tải) | [enum] |
-| `AI_ANALYZE` | Logic → Phân tích thông tin | AI phân loại một đoạn nội dung theo Chủ đề hoặc Ý định đã đào tạo ở mô-đun AI, mỗi ý định một nhánh | [enum] |
+| `AI_ANALYZE` | Logic → Phân tích thông tin | AI phân loại một đoạn nội dung theo Chủ đề hoặc Ý định đã đào tạo (Kho tri thức callbot), mỗi ý định một nhánh; chỉ trả ý định, không trả thực thể | [verify JSON] (`node-condition.md` 2.7) |
 | `ACTION` | Tương tác → Hành động | Chuỗi nhiều hành động chạy tuần tự (mục 3) | [verify JSON] |
 | `MARKETING` | Tương tác → Marketing | Tạo phiên gửi hàng loạt: SMS, ZNS hoặc ZBS, ZCC (xin quyền gọi Zalo), Email, AutoCall, AI Callbot, Viber Business | [enum] |
 | `INFO_DIALOG` / `FORM_DIALOG` / `BUTTON_DIALOG` / `VARIABLE_DIALOG` / `VIEW_DETAIL_DIALOG` / `FEATURE_DIALOG` | Tương tác → Cửa sổ tương tác | Bật cửa sổ trên màn hình nhân viên (mục 4) | INFO, FORM [verify JSON]; còn lại [enum] |

@@ -74,6 +74,43 @@ class TestValidate(unittest.TestCase):
             json.dump(g, f, ensure_ascii=False)
         return p
 
+    def test_x17_code_not_matching_name_warns(self):
+        def m(g):
+            g["nodes"][0]["ai_agent_config"]["collect_variables"][0]["variable_name"] = "Tên khách"
+            g["nodes"][0]["ai_agent_config"]["collect_variables"][0]["variable_code"] = "var_ten"
+        code, out, err = run("validate_smartagent.py", self._variant(m))
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("WARN X17", out)
+        self.assertIn("var_ten_khach", out)
+
+    def test_x17_matching_code_passes(self):
+        def m(g):
+            for v in g["nodes"][0]["ai_agent_config"]["collect_variables"]:
+                v["variable_name"] = {"var_ten": "Ten", "var_nhu_cau": "Nhu cầu"}[v["variable_code"]]
+        code, out, err = run("validate_smartagent.py", self._variant(m))
+        self.assertIn("PASS X17", out)
+
+    def test_x18_instruction_in_silence_text_warns(self):
+        def m(g):
+            g["nodes"][0]["ai_agent_config"]["ai_analyze"]["customer_not_response"]["repeat_contents"] = [
+                "Khách chưa trả lời. Hỏi lại nhẹ nhàng xem khách còn nghe máy không."]
+        code, out, err = run("validate_smartagent.py", self._variant(m))
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("WARN X18", out)
+
+    def test_x18_spoken_sentence_passes(self):
+        def m(g):
+            g["nodes"][0]["ai_agent_config"]["ai_analyze"]["customer_not_response"]["repeat_contents"] = [
+                "Dạ anh chị còn nghe máy không ạ?"]
+        code, out, err = run("validate_smartagent.py", self._variant(m))
+        self.assertIn("PASS X18", out)
+
+    def test_allow_no_transfer_downgrades_x2(self):
+        p = os.path.join(FIX, "bad_bot_can_not_answer_lech.json")
+        code, out, err = run("validate_smartagent.py", p, "--allow-no-transfer", "ngoài giờ không có nhân viên")
+        self.assertRegex(out, r"(?m)^WARN X2 \(được duyệt không chuyển máy")
+        self.assertNotRegex(out, r"(?m)^FAIL X2 ")
+
     def test_end_call_out_edge_fails_c6(self):
         def m(g):
             g["connections"].append({"source": "end_1", "sourceHandle": "2", "target": "clf_tu_choi", "targetHandle": "1",

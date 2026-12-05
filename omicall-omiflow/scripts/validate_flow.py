@@ -15,6 +15,8 @@ import json
 import re
 import sys
 
+# Trigger Đối tác: kick_off.event=THIRD_PARTY, loại đối tác nằm ở conditions[].type (UI lưu, đã GET 12/2026)
+THIRD_PARTY_PAIRS = {("THIRD_PARTY", "EMAIL_SMTP")}
 LINK_HANDLES = {'next_nodes': '2', 'success_next_nodes': 'success_action_step', 'fail_next_nodes': 'fail_action_step'}
 VAR_RE = re.compile(r'\{\{\s*([^{}\s]+)\s*\}\}')
 RANDOM_CODE_RE = re.compile(r'^(?=.*[A-Z])(?=.*[a-z])[A-Za-z0-9]{10}$')
@@ -64,7 +66,8 @@ def as_list(v):
     if v is None or v == '':
         return []
     if isinstance(v, list):
-        return v
+        # editor lưu nút cuối (vd INFO_DIALOG) là next_nodes:[""] và flow vẫn chạy (✔ 11/2026): "" = không nối
+        return [x for x in v if x not in (None, '')]
     return [v]
 
 
@@ -211,7 +214,7 @@ def check(flow, mode='pre', sent=None, quota=None, context=None):
             r.add('FAIL', 'C1', f'nút trigger phải là CONDITION, đang là {n.get("node_type")}', f'nodes[{i}].node_type')
         elif not ctype:
             r.add('FAIL', 'C1', 'trigger thiếu conditions[0].type', f'nodes[{i}].conditions[0].type')
-        elif kick.get('event') and kick.get('event') != ctype:
+        elif kick.get('event') and kick.get('event') != ctype and (kick.get('event'), ctype) not in THIRD_PARTY_PAIRS:
             r.add('FAIL', 'C1', f'kick_off.event={kick.get("event")} lệch conditions[0].type={ctype}', 'kick_off.event')
         elif not kick.get('event'):
             r.add('WARN', 'C1', f'không có kick_off.event để đối chiếu với trigger {ctype}', 'kick_off')

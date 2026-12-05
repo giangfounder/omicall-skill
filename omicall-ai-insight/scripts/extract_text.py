@@ -89,10 +89,11 @@ def read_xlsx(path):
     wb = openpyxl.load_workbook(path, read_only=True, data_only=True)
     out = ['=== %s ===' % os.path.basename(path)]
     ns = 0
+    warns = _xlsx_hidden_content(path)
     try:
         for ws in wb.worksheets:
             ns += 1
-            out.append('--- sheet %s ---' % ws.title)
+            out.append('--- sheet %s%s ---' % (ws.title, ' (ẩn)' if ws.sheet_state != 'visible' else ''))
             for row in ws.iter_rows(values_only=True):
                 cells = [_cell(v) for v in row]
                 while cells and not cells[-1]:
@@ -101,7 +102,21 @@ def read_xlsx(path):
                     out.append(' | '.join(cells))
     finally:
         wb.close()
-    return ['\n'.join(out)], {'trang': None, 'bang': ns, 'sheet': ns}, []
+    return ['\n'.join(out)], {'trang': None, 'bang': ns, 'sheet': ns}, warns
+
+
+def _xlsx_hidden_content(path):
+    """Hình, sơ đồ, file nhúng trong xlsx không nằm trong ô: báo để mở xem (sơ đồ luồng của khách hay nằm ở ảnh nhúng)."""
+    import zipfile
+    try:
+        names = zipfile.ZipFile(path).namelist()
+    except zipfile.BadZipFile:
+        return []
+    media = [n for n in names if n.startswith(('xl/media/', 'xl/embeddings/'))]
+    if not media:
+        return []
+    return ['WARN %s: có %d hình/file nhúng không đọc được thành chữ (%s) — giải nén và mở xem trước khi kết luận tài liệu thiếu'
+            % (os.path.basename(path), len(media), ', '.join(media[:5]))]
 
 
 def read_txt(path):

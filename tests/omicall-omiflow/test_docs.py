@@ -11,7 +11,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 SKILL = os.path.join(ROOT, 'omicall-omiflow')
 REF = os.path.join(SKILL, 'references')
-ENUM_MIN = 33  # số nhãn [enum] trong node-catalog.md ở bản trước đợt sửa (baseline)
+ENUM_MIN = 32  # số nhãn [enum] trong node-catalog.md (33 ở baseline; AI_ANALYZE lên [verify JSON] 12/2026)
 # node-catalog.md tách 11/2026: mục lục + 5 file theo loại nút (chuyển nguyên văn)
 NODE_FILES = ('node-catalog.md', 'node-trigger.md', 'node-condition.md', 'node-action-ticket.md',
               'node-action-contact.md', 'node-editor-get.md')
@@ -243,7 +243,8 @@ class DocsTest(unittest.TestCase):
     def test_split_catalog_loses_no_line(self):
         old = [l for l in read_path(CATALOG_BEFORE_SPLIT).split('\n') if l.strip() and l.strip() != '---']
         new = set(catalog().split('\n'))
-        lost = [l for l in old if l not in new]
+        upgraded = ('| `AI_ANALYZE` |',)  # dòng được nâng từ [enum] lên [verify JSON] sau khi tách
+        lost = [l for l in old if l not in new and not l.startswith(upgraded)]
         self.assertEqual(lost, [], 'dòng bị mất khi tách node-catalog: %r' % lost[:3])
         # chỉ cấm mất dấu kiểm chứng khi tách; bài học mới được phép thêm ✔
         self.assertGreaterEqual(catalog().count('✔'), read_path(CATALOG_BEFORE_SPLIT).count('✔'))

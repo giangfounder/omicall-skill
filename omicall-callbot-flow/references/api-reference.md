@@ -28,7 +28,7 @@ Intent hệ thống thường có (sau `training/reset`): `omi_intent_agree`, `o
 | Method | Path | Ghi chú |
 |---|---|---|
 | GET | `callbot/training/reset` | **Đã kiểm chứng**: = nút "Đào tạo dữ liệu mẫu của hệ thống" (trang Kho tri thức trống). Nạp 29 intent + 13 entity hệ thống + roles + ~4.800 câu có gắn thực thể, tự huấn luyện (~10 phút). Web gọi tiếp `callbot/model/load-model`. Trên tenant đã có dữ liệu: Cần xác nhận (có thể xoá dữ liệu cũ) — chỉ dùng khi tenant trống và user đồng ý |
-| POST | `callbot/training/upload_excel` | Kiểm chứng qua giao diện; gọi trực tiếp bằng API: chưa. Multipart field `excel` (.xlsx/.xls/.csv ≤5MB) → `payload.import_training_session_id`. Tạo intent/entity mới theo mã, dùng lại cái trùng mã, tính `start_char/end_char`, rồi **tự huấn luyện lại toàn bộ** |
+| POST | `callbot/training/upload_excel` | ✔ Gọi thẳng API được (12/2026; script `scripts/push_training.py`). Multipart field `excel` (.xlsx/.xls/.csv ≤5MB) → `payload.import_training_session_id`. Tạo intent/entity mới theo mã, dùng lại cái trùng mã, tính `start_char/end_char`, rồi **tự huấn luyện lại toàn bộ** |
 | GET | `callbot/training/upload_excel/status/{session}` | `{"completed":true,"total":N,"successTotalRecord":N,"errorTotalRecord":0,"errCode":null}` |
 | POST | `callbot/training/download_excel_template` | body `{}` → `payload.value.object_info.name` = `/callbot/Import_training_data_template.xlsx`; tải công khai `https://cdn.omicrm.com/callbot/Import_training_data_template.xlsx` |
 | GET | `callbot/training/retraining` | huấn luyện lại thủ công |
@@ -36,11 +36,21 @@ Intent hệ thống thường có (sau `training/reset`): `omi_intent_agree`, `o
 | POST | `/callbot/entity-type/store_v2` | `{"entity_types":[{"code":"<code>","name":"<tên>","tenant_id":"<tenant_id>","ordering":0}]}` |
 | POST | `callbot/entity-type/role/add` | `{"entity_type_id":"<id>","code":"<role>","name":"<tên>","ordering":0}` |
 | POST | `callbot/training/store_v2` | 1 câu: `{"trainings":[{"tenant_id","ordering":0,"content","intent_id","removed_entity_ids":[],"entities":[{"role_id":null,"entity_type_id","tenant_id","start_char","end_char","variable_type":"STRING","content","ordering":0}]}]}` |
-| POST | `callbot/{intent,entity-type,training}/delete_v2` | body: Cần xác nhận. Xoá dữ liệu dùng chung — chỉ khi user yêu cầu; thao tác có thể bị chặn quyền |
+| POST | `callbot/{intent,entity-type,training}/delete_v2` | Xoá dữ liệu dùng chung — chỉ khi user yêu cầu; có thể bị chặn quyền. ✔ `training/delete_v2` theo `ids` xoá được (12/2026), nhưng **mỗi lần gọi sinh một lượt huấn luyện bị huỷ** (lịch sử ngập dòng CANCELED) → chỉ dùng xoá lẻ vài câu. `is_deleted_all:true` trả thành công mà **không xoá gì**. Xoá hết: nút giao diện "Đặt lại dữ liệu" (ui-recipes §4) |
 | POST | `callbot/training/export_excel` | không dùng được qua API (file gửi qua thông báo) |
 | — | `callbot/training/intent_entity/clone_system` | chưa rõ khác `reset` — không gọi |
 
 Ưu tiên nhập Excel một lần thay vì `store_v2` từng câu (mỗi thay đổi đều cần huấn luyện lại).
+
+Theo dõi sau khi nạp (✔ 12/2026): `upload_excel/status/{sid}` tới `completed` → chờ ~30 giây → `GET callbot/training/history/search?page=1&size=1` tới khi `items[0].status != "TRAINING"` và `items[0].total_trainings ==` tổng câu (`POST callbot/training/search_v3?page=1&size=1 {}` → `payload.total_items`) → `intent/suggest` có kết quả (model mới nạp xong, ~1 phút sau `SUCCESS`). Thời gian huấn luyện tăng theo cỡ dữ liệu: ~13.000 câu 19 phút, ~24.000 câu 61 phút.
+
+## 2b. Kho tri thức — gõ thử nhận dạng (CHỈ ĐỌC, không lưu, không huấn luyện) ✔ 12/2026
+| Method | Path | Ghi chú |
+|---|---|---|
+| POST | `callbot/intent/suggest` | `{"text":"<câu khách>"}` → `payload.intents[]` (mã, độ tin cậy) và thực thể nhận được (mã, đoạn). Cùng lệnh trang Kho tri thức dùng khi gõ câu thử. Dùng chấm bộ thử hàng loạt |
+| POST | `callbot/intent/suggest_v2` | `{"text":"<câu khách>","context_text":"<câu bot vừa hỏi>","model":"auto"}` — chấm có ngữ cảnh, gần lúc chạy thật. Trả cả extractor (`qwen`) và phiên bản model |
+
+Mô hình nhận dạng của nền tảng: LLM nhỏ (Qwen ~3B) kèm tầng Rasa. Sau `SUCCESS` cả hai trả rỗng ~1 phút.
 
 ## 3. Kịch bản — endpoint
 | Method | Path | Ghi chú |

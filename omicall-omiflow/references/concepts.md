@@ -84,7 +84,7 @@ Cú pháp `{{ten_bien}}`, dùng được ở mọi ô nhập văn bản.
   - *Hoặc điều kiện đến trước*: điều kiện khách, phiếu, cuộc gọi, đa kênh thoả thì đi tiếp ngay. Nếu hết giờ mới đi tiếp nghĩa là điều kiện chưa xảy ra, ví dụ khách chưa xem tin.
   - Lượt chạy đang ở trạng thái *Đang trì hoãn* vẫn chờ kể cả khi flow bị ngưng. Trong Lịch sử có thể *Tiếp tục kịch bản* hoặc *Huỷ kịch bản* từng lượt hoặc hàng loạt.
 - **Random**: chia nhánh theo tỉ lệ (A/B test nội dung, kịch bản, kênh).
-- **Phân tích thông tin** (`AI_ANALYZE`): đưa một đoạn nội dung (tin nhắn khách, mô tả, ghi chú, biến) cho AI phân loại theo **Chủ đề hoặc Ý định đã đào tạo** ở mô-đun AI, rồi chia nhánh. Khác với ChatGPT trong *Biến liên kết tuỳ chỉnh*: ChatGPT trả về một giá trị tuỳ ý theo prompt, sau đó phải dùng nút Điều kiện để rẽ nhánh.
+- **Phân tích thông tin** (`AI_ANALYZE`): đưa một đoạn nội dung (tin nhắn khách, mô tả, ghi chú, biến) cho AI phân loại theo **Chủ đề hoặc Ý định đã đào tạo** ở mô-đun AI, rồi chia nhánh. Ý định lấy từ Kho tri thức callbot; chỉ trả ý định, không trả thực thể (JSON: `node-condition.md` 2.7). Dựng được chat kịch bản cố định trong flow mà không cần OmiBot. Khác với ChatGPT trong *Biến liên kết tuỳ chỉnh*: ChatGPT trả về một giá trị tuỳ ý theo prompt, sau đó phải dùng nút Điều kiện để rẽ nhánh.
 - **Thu thập thông tin** (`COLLECT_INFO`): AI bóc **Đối tượng hoặc Thực thể** (SĐT, email, ngày, thực thể tự đào tạo) từ một đoạn nội dung, lưu vào biến. Tuỳ chọn `FROM_DEFINED_VARIABLE` gán thẳng một giá trị cố định (cách dùng làm giá trị mặc định).
 - **Ghi chú**: chỉ hiển thị trên canvas, không có hiệu lực.
 
