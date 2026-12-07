@@ -160,6 +160,16 @@
   "ui_hint": "builder sinh runtime; bản editor chưa kiểm chứng → soát trên editor sau khi lưu"
  },
  {
+  "type": "ACTION/SEND_WEBHOOK",
+  "side": "action",
+  "status": "verified",
+  "builder": "khong",
+  "template": null,
+  "source": "references/api-reference.md#4. Kịch bản NORMAL — runtime",
+  "verified_on": "2026-12",
+  "ui_hint": "Hành động → API; body JSON dùng {{biến}} khai ở variables cấp kịch bản"
+ },
+ {
   "type": "ACTION/ADD_TICKET",
   "side": "action",
   "status": "unverified",

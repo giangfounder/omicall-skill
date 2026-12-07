@@ -66,4 +66,20 @@ Không trùng (kể cả với file đã đẩy) · không dấu câu · đoạn
 - Bộ thử ≥1.000 câu (tốt hơn 10.000), lõi câu viết khác bộ huấn luyện, loại câu trùng nguyên văn; có cột câu bot vừa hỏi.
 - Chấm bằng `POST callbot/intent/suggest` (chỉ đọc) hoặc `suggest_v2` kèm `context_text` (api-reference §2b). Đạt = đúng ý định **và** tập mã thực thể khớp **và** đoạn trùng (một phần). Script: `scripts/test_nlu.py`.
 - Sau khi huấn luyện `SUCCESS`, `suggest` trả rỗng ~1 phút → chờ tới khi có kết quả rồi mới chấm.
+- **Đọc kết quả cho đúng** (✔ đo 12/2026):
+  - Mỗi lần huấn luyện lại, mô hình sửa được nhóm câu nhắm tới nhưng làm hỏng ~250 câu ở chỗ không đụng tới (đoạn thực thể nhảy sang chữ đệm, câu ngắn đổi ý định). Chênh tổng **dưới ~2% giữa hai lần huấn luyện là nhiễu**: đánh giá theo nhóm đã nhắm + một bộ thử nhỏ viết mới chưa từng huấn luyện.
+  - Bộ thử sinh từ cùng khung/từ vựng với bộ huấn luyện cho điểm cao giả (tới ~96%) mà không đo được câu lạ → luôn có thêm câu viết mới, từ vựng khác.
+  - Điểm `compatible` của `suggest` bão hoà ~1,0: ngưỡng tin cậy (ví dụ 0,75) chỉ bắt ~12% câu sai ý định; câu ngoài phạm vi luôn rơi vào một ý định có sẵn → kịch bản không dựa vào ngưỡng để bắt câu lạ.
+  - `suggest_v2` kèm `context_text` sửa được nhiều câu sai ý định (256/694) nhưng gần như bỏ thực thể → chấm thực thể bằng `suggest`.
+  - Lỗ hổng hay gặp, nên có câu đối chứng: câu khẳng định có tiền ("có lương rồi") bị nhận là từ chối; số điện thoại, số giấy tờ, mã hợp đồng bị gắn Số tiền; tên trùng từ thường (mai, sang, hậu).
+  - `training/search_v3` không trả thực thể → giữ file Excel đã nạp làm nguồn, cần thực thể thì dựng lại từ các file đó.
 - Chấm trước và sau mỗi lần sửa dữ liệu, báo tỉ lệ đạt theo từng nhóm; nhóm sai nhiều → mục 1 "Cấp thêm câu theo lỗi".
+
+## 9. Phân tích dữ liệu bằng skill phân tích (khi máy có; không có thì tự làm bằng Python)
+Gọi bằng công cụ Skill rồi quay lại; các skill này chỉ đọc, không đẩy hay huấn luyện (Rule 4 giữ nguyên).
+| Lúc | Skill | Việc |
+|---|---|---|
+| Trước khi gửi duyệt file (mục 6) và khi nhận file xuất từ tenant | `explore-data` | Phân bố câu theo (ý định, thực thể), tỉ lệ lệch so với trần mục 1, câu trùng nguyên văn và trùng khung, câu chưa gắn thực thể dù có tên/số/ngày, đoạn thực thể lạ (chữ đệm, quá dài), số viết bằng chữ |
+| Sau khi chấm bộ thử (mục 8) | `statistical-analysis` | Ma trận nhầm ý định, nhóm sai nhiều nhất, chênh giữa hai lần huấn luyện có thật hay là nhiễu (mỗi lần huấn luyện lại xáo trộn vài trăm câu ở chỗ không sửa), ngưỡng độ tin cậy có lọc được câu sai không |
+| Trước khi gửi báo cáo cho user | `validate-data` | Soát cách tính tỉ lệ, bộ thử có tách khỏi bộ huấn luyện không (bộ thử cùng khung câu cho điểm cao giả), kết luận có đủ dữ liệu đỡ không |
+

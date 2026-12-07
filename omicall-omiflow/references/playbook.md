@@ -93,6 +93,11 @@ Khung 8 câu (design-patterns mục A): sự kiện kích hoạt · đối tư�
 - **Mã biến ngẫu nhiên** (`{{MpQxWEiLis}}`): tên hiển thị nằm ở `multi_variables[].field_name` hoặc `custom_variables`. Đổi tên biến không đổi mã; xoá biến làm các tham chiếu hỏng ("N biến liên kết có vấn đề").
 - **Bản ghi cuộc gọi sinh trễ**: trước `GET_RELATED CLOSEST_CALL` hoặc gắn cuộc gọi vào phiếu phải `DELAY` 5–10 giây; chờ cuộc gọi kết thúc thì dùng DELAY có điều kiện (tối đa N phút).
 - **Trigger API không có đối tượng gốc**: phải `GET_RELATED` hoặc điều kiện xác định khách theo trường **Số điện thoại chuẩn** (không phải thuộc tính tuỳ chỉnh) trước khi cập nhật khách hoặc phiếu.
+- **Chạy thật (✔ 12/2026)**:
+  - Flow **nháp không nhận webhook** (trả `not_found_campaign`) → phải xuất bản mới thử được.
+  - `ASSIGN_FILTER_CONTACT` trên bộ trạng thái **2 cấp** mà không có `second_level_index` thì bị **bỏ qua im lặng** (trạng thái không đổi) → mỗi nhánh gán đủ cấp 2.
+  - Credit mỗi lượt = `default_credit` × số nút đã đi qua (`log/search` `credit_counts[]`) → đọc tổng credit biết lượt dừng ở nút nào.
+  - **Lưu nháp qua API khi user đang mở editor flow đó**: user bấm Xuất bản thì editor đẩy bản CŨ trong trình duyệt, đè mất bản API → sau mỗi lần `save_draft_v2` nhắc user tải lại trang editor (F5) trước khi Xuất bản; sau xuất bản GET kiểm đúng nút vừa sửa rồi mới thử.
 - **Tra API ngoài có thể rỗng**: luôn có nhánh `CONDITION != ""` và giá trị mặc định (`COLLECT_INFO` "Khách hàng mới") để tên phiếu, popup không bị trống.
 - **AI phân loại**: prompt bắt trả DUY NHẤT một mã; điều kiện so đúng mã, không khoảng trắng thừa; luôn có nhánh mặc định cho mã lạ.
 - **Phím IVR** có thể ghi `"2"` hoặc `"02"`: so `IN` hoặc `CONTAIN`, hoặc tạo cả hai trường hợp.
