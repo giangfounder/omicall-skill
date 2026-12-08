@@ -1,13 +1,13 @@
 ---
 name: omicall-chatbot-gen-ai
 description: >-
-  [v1.21.0] Xây dựng, kiểm thử và tối ưu Chatbot AI (OmiBot) của OMICall/OMICRM trên Zalo OA, Facebook và LiveTalk: lời nhắc hệ thống, ý định trong Ngữ cảnh bắt đầu, truy xuất tri thức (RAG) từ Dữ liệu khác, Truy vấn API, lưu bản nháp hoặc xuất bản qua chatbot-gateway, trò chuyện thử trên LiveTalk và chấm điểm trước/sau khi chỉnh sửa. Áp dụng khi có đường dẫn omicrm.io/ai/bot/.
+  [v1.21.1] Xây dựng, kiểm thử và tối ưu Chatbot AI (OmiBot) của OMICall/OMICRM trên Zalo OA, Facebook và LiveTalk: lời nhắc hệ thống, ý định trong Ngữ cảnh bắt đầu, truy xuất tri thức (RAG) từ Dữ liệu khác, Truy vấn API, lưu bản nháp hoặc xuất bản qua chatbot-gateway, trò chuyện thử trên LiveTalk và chấm điểm trước/sau khi chỉnh sửa. Áp dụng khi có đường dẫn omicrm.io/ai/bot/.
 ---
 
 # OMiCALL/OMiCRM AI Chatbot (OmiBot) Gen AI — Generic Builder Playbook (mọi tenant / mọi bot)
 
 ## Bước bắt buộc: cập nhật skill
-Chạy `python "<thư mục skill>/scripts/self_update.py"` trước mọi bước khác (script tự bỏ qua nếu đã kiểm trong 1 giờ). Câu đầu tiên: `Đang dùng omicall-chatbot-gen-ai v<phiên bản>` (dòng `SKILL_VERSION`; script lỗi thì dùng v1.21.0). Script báo **SKILL.md đã thay đổi** → đọc lại từ đĩa rồi làm tiếp. Không cập nhật được → báo lý do, làm tiếp bằng bản hiện có; không sửa, xoá hay commit trong thư mục skill.
+Chạy `python "<thư mục skill>/scripts/self_update.py"` trước mọi bước khác (script tự bỏ qua nếu đã kiểm trong 1 giờ). Câu đầu tiên: `Đang dùng omicall-chatbot-gen-ai v<phiên bản>` (dòng `SKILL_VERSION`; script lỗi thì dùng v1.21.1). Script báo **SKILL.md đã thay đổi** → đọc lại từ đĩa rồi làm tiếp. Không cập nhật được → báo lý do, làm tiếp bằng bản hiện có; không sửa, xoá hay commit trong thư mục skill.
 **Chế độ subagent / hỏi đáp**: là subagent hoặc chỉ hỏi tính năng → bỏ qua: bước này, hỏi domain, khảo sát (`parallel-brief.md`).
 **Bước nào phải làm trên giao diện**: theo `references/ui-recipes.md` (URL thẳng bằng id, chờ bằng `find`, bấm theo ref, kiểm bằng JS hoặc GET; ≤ 1 ảnh mỗi màn hình).
 
@@ -35,7 +35,7 @@ Chạy script bằng đường dẫn tuyệt đối `<thư mục skill>/scripts/
 
 ## Mặc định hành vi và kiểm thử
 - Tình huống chung (từ chối, ngoài phạm vi, tức giận, im lặng, đòi gặp nhân viên, kết thúc): đối chiếu `references/default-behaviors.md` giữa callbot cổ điển, SmartAgent, chatbot; ô "—" là Cần xác nhận, không đoán.
-- Cơ chế chọn ý định mỗi lượt (10 tin gần nhất, quét từ trên xuống), Kích hoạt ngữ cảnh (phải nối Nút kế tiếp), nhánh BOT không xử lý được (lỗi gọi AI hoặc tra không ra → luôn nối, gợi ý Gửi tin nhắn chung → chuyển nhân viên), tách Mô tả biến/Hướng dẫn ở nút Thu thập: `references/playbook.md` mục "Cơ chế mỗi lượt và cách nối luồng".
+- Cơ chế chọn ý định mỗi lượt (10 tin gần nhất, quét từ trên xuống), Kích hoạt ngữ cảnh (phải nối Nút kế tiếp), nhánh BOT không xử lý được (lỗi gọi AI hoặc tra không ra → luôn nối tới chuyển nhân viên; chèn Gửi tin nhắn chung trên giao diện nếu cần câu báo khi lỗi AI), tách Mô tả biến/Hướng dẫn ở nút Thu thập: `references/playbook.md` mục "Cơ chế mỗi lượt và cách nối luồng".
 - Trước khi giao: chạy bộ câu hỏi G1–G14 và chấm theo `references/livetalk-test-optimize.md` mục 4–5, báo bằng `scripts/eval_report.py --strict`. Đây là hệ chấm duy nhất của skill này.
 
 ## Tư duy chức năng (trước khi chọn module)

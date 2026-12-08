@@ -4,7 +4,7 @@ Chỉ ghi quy tắc đã có trong SKILL.md của từng skill. Ô "—" nghĩa 
 
 | Tình huống | Callbot cổ điển (`omicall-callbot-flow`) | SmartAgent (`omicall-callbot-gen-ai`) | Chatbot (`omicall-chatbot-gen-ai`) |
 |---|---|---|---|
-| Không trả lời được / ngoài phạm vi | Nhắc lại câu của bước 1 lần, lần hai chuyển nhân viên | Nhánh `bot_can_not_answer` luôn nối `TRANSFER_CALL` | Nhánh `bot_can_not_answer` (lỗi gọi AI hoặc tra không ra) luôn nối: Gửi tin nhắn chung → chuyển nhân viên |
+| Không trả lời được / ngoài phạm vi | Nhắc lại câu của bước 1 lần, lần hai chuyển nhân viên | Nhánh `bot_can_not_answer` luôn nối `TRANSFER_CALL` | Nhánh `bot_can_not_answer` (lỗi gọi AI hoặc tra không ra) luôn nối tới chuyển nhân viên (`handoff`); muốn chắc khách nhận câu báo khi lỗi AI thì chèn Gửi tin nhắn chung (giao diện) |
 | Hỏi đáp | Trả lời 1 lần; hỏi lại cùng chủ đề → báo chuyển máy → chuyển nhân viên | Truy xuất tri thức (RAG) | RAG từ Dữ liệu khác |
 | Khách đòi gặp nhân viên | Báo chuyển → chuyển máy (`transfer_collected_info:true`) | `TRANSFER_CALL` | Chuyển nhân viên qua trường hợp → ACTION; bot vẫn gửi 1 câu LLM tự soạn (giới hạn nền tảng) |
 | Khách tức giận | Xin lỗi, kết thúc | — | — |
