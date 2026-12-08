@@ -114,23 +114,9 @@ def save_json(obj, name, out_dir=None):
 
 
 def get_token(domain=None):
-    """Token từ omi_session (không cookie). domain: bắt buộc khớp claim domain của token."""
+    """Token từ omi_session (không cookie). domain: bắt buộc khớp claim domain của token (omi_session kiểm, đã chuẩn hoá)."""
     import omi_session
-    try:
-        tok = omi_session.get_token(expect_domain=domain) if domain else omi_session.get_token()
-    except TypeError:  # omi_session bản cũ chưa có expect_domain
-        tok = omi_session.get_token()
-    if tok.lower().startswith("bearer "):
-        tok = tok[7:].strip()
-    if domain:
-        try:
-            claim = (omi_session.claims(tok) or {}).get("domain")
-        except Exception:
-            claim = None
-        if claim is not None and str(claim).strip().lower() != domain.strip().lower():
-            raise SystemExit("Token thuộc domain khác --domain (claim domain lệch). Đăng nhập lại đúng tenant "
-                             "(omi_login.py login --domain <domain>) rồi chạy lại omi_preflight.py.")
-    return tok
+    return omi_session.get_token(expect_domain=domain)
 
 
 def api(method, path, body=None, tok=None, timeout=60, base=None):

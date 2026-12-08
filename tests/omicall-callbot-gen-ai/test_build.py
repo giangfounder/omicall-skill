@@ -387,7 +387,7 @@ class TestBuild(unittest.TestCase):
         f = self.p("faq.txt")
         with open(f, "w", encoding="utf-8") as fh:
             fh.write("Câu hỏi mẫu")
-        code, out, err = run("rag_upload.py", f, "--base", BASE, "--out", self.p("r.json"), "--dry-run")
+        code, out, err = run("rag_upload.py", f, "--domain", "demo", "--base", BASE, "--out", self.p("r.json"), "--dry-run")
         self.assertEqual(code, 0, out + err)
         self.assertIn("/file_store/put_v2?business_type=callbot_recording_file", out)
         self.assertIn("file_0=faq.txt", out)

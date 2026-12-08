@@ -51,7 +51,7 @@ Từ phân tích trên, **bạn tự đặt tên intent, viết câu khách nói
    - **Kết hợp**: nhóm nào tư vấn được thì trả lời tại chỗ (RAG), nhóm nào cần NV thì chuyển.
 4. **Quy trình bắt buộc trước TRANSFER/END/API**: intent thu biến để **trống nút kế tiếp** (hệ thống chuyển nút ngay khi đủ biến, câu đọc lại bị bỏ qua) → câu đọc lại ở Kịch bản chung → intent riêng **"khách xác nhận"** (builder: cặp `collect` có `confirm_by` + `confirm`) → **PHÂN LOẠI (ADD_CLASSIFY) hoặc API gửi dữ liệu** → mới chuyển/cúp. Không nối intent thu biến thẳng tới phân loại, API hay END (validator WARN X13, builder WARN X14). Chi tiết: `references/agent-config-guide.md` mục 4.
 5. **RAG vs API — quyết định bằng suy luận**:
-   - Tài liệu tĩnh (chính sách, giá, FAQ, sản phẩm) → **RAG** (`knowledge.files`). Tải file docx/pdf lên "File đào tạo": `scripts/rag_upload.py <file> --base GET.json --out payload.json` rồi `omi_save.py callbot … --update` (chuỗi ở `references/api-reference.md` mục "RAG — File đào tạo").
+   - Tài liệu tĩnh (chính sách, giá, FAQ, sản phẩm) → **RAG** (`knowledge.files`). Tải file docx/pdf lên "File đào tạo": `scripts/rag_upload.py <file> --domain <domain> --base GET.json --out payload.json` rồi `omi_save.py callbot … --update` (chuỗi ở `references/api-reference.md` mục "RAG — File đào tạo").
    - Dữ liệu realtime/cá nhân hoá (tra cứu hoá đơn, máy, khách hàng) → **đấu API** (`knowledge.apis`), chỉ khi tài liệu nêu endpoint; không bịa endpoint.
    - Vừa cần cả 2 → cấu hình cả hai. Thiếu thông tin để quyết định → mặc định RAG cho tài liệu tĩnh, API chỉ khi tài liệu nêu endpoint; ghi "Cần xác nhận", không dừng hỏi.
 

@@ -182,8 +182,9 @@ def repo_root(skill_dir):
 
 def scratch_dir(out_dir=None):
     d = out_dir or os.environ.get('OMI_SCRATCH') or os.path.join(tempfile.gettempdir(), 'omi_scratch')
-    d = os.path.abspath(d)
-    skill_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    # realpath: skill thường chạy qua junction/symlink, abspath để lọt đường thật của repo
+    d = os.path.realpath(d)
+    skill_dir = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
     for root in (skill_dir, repo_root(skill_dir)):
         if root and os.path.normcase(d + os.sep).startswith(os.path.normcase(root + os.sep)):
             raise SystemExit('Không ghi file vào thư mục skill hay repo skill (%s). Dùng --out-dir hoặc env OMI_SCRATCH '

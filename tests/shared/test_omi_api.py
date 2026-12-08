@@ -86,3 +86,30 @@ class OmiApiSessionReuseTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class ScratchDirLinkTest(unittest.TestCase):
+    """Skill chạy qua junction/symlink (~/.claude/skills/<skill> -> repo): đường qua link vẫn phải bị chặn."""
+
+    def test_repo_path_via_link_is_blocked(self):
+        import shutil
+        import tempfile
+        tmp = tempfile.mkdtemp()
+        link = os.path.join(tmp, 'link')
+        target = os.path.join(ROOT, 'shared')
+        try:
+            try:
+                if os.name == 'nt':
+                    import _winapi
+                    _winapi.CreateJunction(target, link)
+                else:
+                    os.symlink(target, link)
+            except OSError as e:
+                self.skipTest('không tạo được link: %s' % e)
+            with self.assertRaises(SystemExit):
+                omi_api.scratch_dir(os.path.join(link, 'audit_out'))
+            self.assertFalse(os.path.exists(os.path.join(target, 'audit_out')))
+        finally:
+            if os.path.islink(link) or os.path.isdir(link):
+                os.rmdir(link) if os.name == 'nt' else os.unlink(link)
+            shutil.rmtree(tmp, ignore_errors=True)

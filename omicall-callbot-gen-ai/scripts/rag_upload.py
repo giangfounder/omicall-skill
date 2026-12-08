@@ -1,6 +1,6 @@
 """Tải file kho tri thức (RAG) lên "File đào tạo" của kịch bản Callbot SmartAgent, rồi ghi vào payload để lưu.
 
-  python <thư mục skill>/scripts/rag_upload.py <file.docx> [file2.pdf ...] --base GET.json --out payload.json
+  python <thư mục skill>/scripts/rag_upload.py <file.docx> [file2.pdf ...] --domain <domain> --base GET.json --out payload.json
          [--replace] [--dry-run]
   python <thư mục skill>/scripts/omi_save.py callbot payload.json --domain <domain> --update --confirm-update --base GET.json
 
@@ -20,7 +20,7 @@ typeTrainingFile = "other"; tạo bản ghi bằng chuỗi RAG của skill omica
 
 --replace: bỏ các file cũ, chỉ giữ file vừa tải. Mặc định nối thêm, bỏ qua file trùng tên.
 --dry-run: không gửi gì, chỉ in việc sẽ làm.
-Token: omi_session (Bearer, kiểm hạn); không in token. Exit: 0 xong; 2 sai cách gọi; 4 lỗi API.
+Token: omi_session (Bearer, kiểm hạn và claim domain khớp --domain: máy đăng nhập nhiều tenant không tải nhầm); không in token. Exit: 0 xong; 2 sai cách gọi; 4 lỗi API.
 """
 import argparse
 import json
@@ -59,12 +59,12 @@ def begin_nodes(script):
     return node, org
 
 
-def _post(path, upload_path, field, extra):
+def _post(path, upload_path, field, extra, domain):
     rq = omi_api._requests()
     name = os.path.basename(path)
     ctype = mimetypes.guess_type(name)[0] or 'application/octet-stream'
     with open(path, 'rb') as f:
-        r = rq.post(omi_api.url('filestore', upload_path), headers=omi_api._headers(),
+        r = rq.post(omi_api.url('filestore', upload_path), headers=omi_api._headers(domain),
                     files={field: (name, f, ctype)}, data=extra, timeout=omi_api.TIMEOUT)
     body = payload_of(omi_api._handle(r))
     item = body[0] if isinstance(body, list) and body else body
@@ -75,15 +75,15 @@ def _post(path, upload_path, field, extra):
     return obj_name
 
 
-def upload(path):
+def upload(path, domain):
     """put_v2 (file_0); lỗi thì thử put (image + name) một lần."""
     name = os.path.basename(path)
     try:
-        obj_name = _post(path, UPLOAD_PATH, 'file_0', None)
+        obj_name = _post(path, UPLOAD_PATH, 'file_0', None, domain)
     except omi_api.ApiError as e1:
         sys.stderr.write('put_v2 lỗi (%s) → thử /file_store/put\n' % e1)
         try:
-            obj_name = _post(path, LEGACY_PATH, 'image', {'name': name})
+            obj_name = _post(path, LEGACY_PATH, 'image', {'name': name}, domain)
         except omi_api.ApiError as e2:
             raise omi_api.ApiError('put_v2: %s; put: %s' % (e1, e2))
     return {'id': str(uuid.uuid1()), 'name': name, 'url': CDN + obj_name}
@@ -92,6 +92,7 @@ def upload(path):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('files', nargs='+')
+    ap.add_argument('--domain', required=True, help='domain tenant; token phải đúng tenant này')
     ap.add_argument('--base', required=True, help='bản GET kịch bản (/callbot/script/get/{id}), chưa che')
     ap.add_argument('--out', required=True, help='payload để lưu bằng omi_save.py callbot --update')
     ap.add_argument('--replace', action='store_true')
@@ -127,7 +128,7 @@ def main(argv=None):
             print('[dry-run] POST filestore%s  file_0=%s (lỗi thì thử %s image=)' % (UPLOAD_PATH, name, LEGACY_PATH))
             continue
         try:
-            entry = upload(p)
+            entry = upload(p, a.domain)
         except omi_api.ApiError as e:
             die(4, 'upload lỗi %s: %s' % (name, e))
         added.append(entry)
@@ -142,7 +143,7 @@ def main(argv=None):
     with open(a.out, 'w', encoding='utf-8') as f:
         json.dump(script, f, ensure_ascii=False)
     print('knowledge.files: %d file (%d mới) -> %s' % (len(files), len(added), a.out))
-    print('Tiếp: omi_save.py callbot %s --domain <domain> --update --confirm-update --base %s' % (a.out, a.base))
+    print('Tiếp: omi_save.py callbot %s --domain %s --update --confirm-update --base %s' % (a.out, a.domain, a.base))
     return 0
 
 
