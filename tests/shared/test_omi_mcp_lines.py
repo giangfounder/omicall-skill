@@ -53,9 +53,9 @@ CHANGED = {
          ["Phương án dự phòng", "đăng nhập **một lần**", "Agent không tự gõ mật khẩu vào form hay API đăng nhập",
           "không đọc cookie hay token trong trang", "mở lại phiên"]),
     66: ("401 của script/API → omi_login.py login; công cụ MCP hết phiên → login_omicall_mcp",
-         ["gọi lại `login_omicall_mcp`", "omi_login.py login --domain <domain>"]),
+         ["gọi lại `login_*_mcp`", "omi_login.py login --domain <domain>"]),
     147: ("401 của script/API → omi_login.py login; công cụ MCP hết phiên → login_omicall_mcp",
-          ["gọi lại `login_omicall_mcp`", "omi_login.py login --domain <domain>"]),
+          ["gọi lại `login_*_mcp`", "omi_login.py login --domain <domain>"]),
     120: ("file chép sang mọi skill: đường dẫn script tóm tắt theo từng skill, không chỉ omiflow",
           ["**Không đổ JSON lớn vào hội thoại**", "flow_outline.py", "script_outline.py", "bot_outline.py",
            "hoặc chỉ in trường cần thiết"]),
@@ -63,7 +63,16 @@ CHANGED = {
     # omicall-mcp 1.4.0 (18/11/2026): 101 công cụ, bỏ nhóm công cụ tạo/chuyển/webhook, thêm aiconfig và omiflow
     5: ("bản 1.4.0, 101 công cụ; MCP đọc được bot/kịch bản/flow nhưng vẫn không dựng",
         ["bản 1.4.0", "**101 công cụ trong 11 nhóm**", "phần dựng vẫn gọi API `chatbot-gateway` hoặc `campaign-v1`"]),
-    13: ("bản tối thiểu 1.4.x", ["phiên bản trả về là `1.4.x` hoặc mới hơn thì dùng luôn"]),
+    13: ("bản tối thiểu 1.4.x (OmiCall) hoặc 1.5.x (CX Hub)", ["phiên bản trả về là `1.4.x` hoặc mới hơn thì dùng luôn"]),
+    # cxhub-mcp 1.5 (08/12/2026) kế nhiệm omicall-mcp: đổi tên gói, biến CXHUB_*, login_cxhub_mcp
+    1: ("tiêu đề: gói cxhub-mcp", ["# MCP OMI (`omicall-mcp`; đại lý: `cxhub-mcp`)"]),
+    7: ("nguồn npm cxhub-mcp", ["https://www.npmjs.com/package/cxhub-mcp", "https://www.npmjs.com/package/omicall-mcp"]),
+    15: ("npx -y cxhub-mcp", ["Dùng `npx -y omicall-mcp` (đại lý: `npx -y cxhub-mcp`) để gói được tải tự động"]),
+    53: ("biến CXHUB_*", ["`CXHUB_TENANT_ID`", "`CXHUB_API_KEY`"]),
+    54: ("xác minh bằng get_current_account / login_cxhub_mcp", ["`get_version`/`login_omicall_mcp`"]),
+    62: ("login_cxhub_mcp, đăng nhập tự động", ["(tham số `domain`, `tenant_id` đều tuỳ chọn", "`select_tenant(tenant_id)`"]),
+    73: ("login_cxhub_mcp + get_current_account", ["`login_omicall_mcp` (CX Hub: `login_cxhub_mcp`, tự gọi ở công cụ đầu tiên), `select_tenant`, `logout`"]),
+    144: ("npx cxhub-mcp@latest", ["rồi chạy `npx omicall-mcp@latest` (đại lý: `cxhub-mcp@latest`)."]),
     75: ("1.4.0: list_agents gọn, không còn contact_id (✔ 18/11/2026)", ["`agent_id` ở `get_agent`", "| `list_agents`, `get_agent` |"]),
     87: ("tham số theo schema 1.4.0", ["`update_hotline(hotline_id, inbound_script_id)`", "**chỉ khi user đồng ý**"]),
     89: ("nội dung get_call_detail theo mô tả công cụ 1.4.0", ["`search_calls`, `get_call_detail(transaction_id)`"]),
@@ -106,9 +115,18 @@ CHANGED2 = {
     61: ("node-catalog.md mục 6 tách thành node-editor-get.md", ["2. **Dựng ít nút nhất có thể trên UI**",
                                                                   "`omicall-omiflow/references/node-editor-get.md`"]),
     67: ("trỏ mục 2a, 2 sang omi-login.md", ["(`omi-login.md` mục 2a)", "(`omi-login.md` mục 2)"]),
-    4: ("bản tối thiểu 1.4.x (omicall-mcp 1.4.0, 18/11/2026)", ["bản 1.4.x trở lên", "`route=api` thì đi đường API."]),
+    4: ("bản tối thiểu: OmiCall 1.4.x hoặc CX Hub 1.5.x (đại lý), 12/2026", ["OmiCall 1.4.x+ hoặc CX Hub 1.5.x", "`route=api` thì đi đường API."]),
+    1: ("tiêu đề: gói cxhub-mcp", ["# MCP OMI (`omicall-mcp`; đại lý: `cxhub-mcp`)"]),
+    7: ("login_cxhub_mcp", ["- **Công cụ MCP báo hết phiên**: gọi lại `login_*_mcp`."]),
+    27: ("serve chạy npx -y cxhub-mcp", ["`npx -y cxhub-mcp` (biến `CXHUB_*`", "Server cũ cùng tên (mật khẩu trong `env`) bị thay."]),
+    34: ("login_cxhub_mcp, đăng nhập tự động", ["(tham số `domain`, `tenant_id` đều tuỳ chọn", "`get_current_account`"]),
+    36: ("file phiên .cxhub-mcp/session-<bindKey>.json, chọn theo claim domain",
+         ["**Token cho API mà MCP không có**", "sessions/<CLAUDE_CODE_SESSION_ID>", "servers/<domain>",
+          ".cxhub-mcp/session-<bindKey>.json", "Không in token ra hội thoại"]),
+    38: ("login_cxhub_mcp", ["gọi lại `login_*_mcp`.", "omi_login.py login --domain <domain>"]),
+    64: ("npx cxhub-mcp@latest", ["rồi chạy `npx omicall-mcp@latest` (đại lý: `cxhub-mcp@latest`)."]),
     49: ("1.4.0 sửa lỗi 404 của công cụ tổng đài; mọi công cụ trả http_500 thì đăng nhập lại (✔ 18/11/2026)",
-         ["4. **MCP OMI** (`get_service_package`, `list_agents`, `search_*`…).", "`http_500` → `login_omicall_mcp` rồi thử lại"]),
+         ["4. **MCP OMI** (`get_service_package`, `list_agents`, `search_*`…).", "`http_500` → `login_*_mcp` rồi thử lại"]),
     39: ("1.4.0: list_agents gọn, không còn tenant_id → kiểm tenant bằng login_omicall_mcp hoặc get_agent",
          ["6. **Tên server MCP không bảo đảm đúng tenant**", "`Tenant: <id>`", "`tenant_id` trong `get_agent`"]),
 }
@@ -166,8 +184,9 @@ class TestOmiMcp(unittest.TestCase):
         readme = README.read_text(encoding="utf-8")
         self.assertNotRegex(self.text, r"OMICALL_PASSWORD=<")
         self.assertNotIn('"OMICALL_PASSWORD"', self.text)
-        self.assertIn("npx -y omicall-mcp", "\n".join(self.core + lines(LOGIN)))
-        self.assertIn("npx -y omicall-mcp", readme)
+        self.assertIn("npx -y cxhub-mcp", "\n".join(self.core + lines(LOGIN)))
+        self.assertIn("npx -y cxhub-mcp", readme)
+        self.assertNotRegex(self.text, r"CXHUB_PASSWORD=<")
         self.assertIn("OMICall-<domain>", readme)
         self.assertIn("omi_login.py serve --domain <domain>", readme)
         self.assertIn("setup --ui", readme)

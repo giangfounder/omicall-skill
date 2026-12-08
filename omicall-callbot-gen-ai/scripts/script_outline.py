@@ -172,7 +172,7 @@ def _http_get(url):
     from omi_session import headers
     r = requests.get(url, headers=headers(), timeout=60)
     if r.status_code == 401:
-        raise SystemExit("401: token hết hạn hoặc sai tenant → chạy omi_preflight.py / login_omicall_mcp")
+        raise SystemExit("401: token hết hạn hoặc sai tenant → chạy omi_preflight.py / omi_login.py login")
     r.raise_for_status()
     return r.json()
 

@@ -96,7 +96,7 @@ def _headers(expect_domain=None):
 
 def _handle(r):
     if r.status_code == 401:
-        raise ApiError('401: token hết hạn hoặc sai tenant -> agent tự chạy omi_login.py login --domain <domain> rồi chạy lại lệnh (login_omicall_mcp chỉ dùng khi đang gọi công cụ MCP)')
+        raise ApiError('401: token hết hạn hoặc sai tenant -> agent tự chạy omi_login.py login --domain <domain> rồi chạy lại lệnh (login_omicall_mcp (CX Hub: login_cxhub_mcp) chỉ dùng khi đang gọi công cụ MCP)')
     if r.status_code >= 400:
         raise ApiError('HTTP %d: %s' % (r.status_code, mask_text(r.text[:300])))
     try:

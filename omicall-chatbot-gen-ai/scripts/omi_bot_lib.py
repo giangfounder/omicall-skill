@@ -129,7 +129,7 @@ def get_token(domain=None):
             claim = None
         if claim is not None and str(claim).strip().lower() != domain.strip().lower():
             raise SystemExit("Token thuộc domain khác --domain (claim domain lệch). Đăng nhập lại đúng tenant "
-                             "(login_omicall_mcp + select_tenant) rồi chạy lại omi_preflight.py.")
+                             "(omi_login.py login --domain <domain>) rồi chạy lại omi_preflight.py.")
     return tok
 
 
@@ -164,7 +164,7 @@ def main(argv=None):
         pass
     ap = argparse.ArgumentParser(description="GET bot OmiBot và lưu JSON đã che bí mật vào scratch (không in token).")
     ap.add_argument("bot_id")
-    ap.add_argument("--domain", default=os.environ.get("OMI_DOMAIN") or os.environ.get("OMICALL_DOMAIN"),
+    ap.add_argument("--domain", default=os.environ.get("OMI_DOMAIN") or os.environ.get("CXHUB_DOMAIN") or os.environ.get("OMICALL_DOMAIN"),
                     help="domain tenant; phải khớp claim domain của token")
     ap.add_argument("--out-dir", help="thư mục ghi (mặc định OMI_SCRATCH hoặc thư mục tạm)")
     a = ap.parse_args(argv)

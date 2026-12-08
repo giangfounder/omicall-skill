@@ -22,12 +22,15 @@ setup --ui: mở form (domain, email, mật khẩu) trên trình duyệt của u
          trình duyệt vào tiến trình script rồi vào kho bí mật; agent chạy lệnh này (nền) nhưng không thấy mật khẩu.
          Cùng dòng cuối `OMI_LOGIN_RESULT=...`. Không cần TTY. Thêm `--no-browser`: không mở trình duyệt hệ thống,
          dòng đầu in sẵn địa chỉ form để agent mở trong khung trình duyệt của chính nó (user điền ngay trong agent).
-login  : AGENT tự chạy khi token hết hạn / sai tenant: lấy thông tin từ kho bí mật, gọi login_omicall_mcp
+login  : AGENT tự chạy khi token hết hạn / sai tenant: lấy thông tin từ kho bí mật, gọi login_<gói>_mcp
          (+ select_tenant), phiên mới dùng được ngay cho omi_session.py. Không hỏi user, không in mật khẩu hay token.
 status : in JSON {credential_stored, email, tenant_id, token_ok, minutes_left, mcp_registered}; không gọi mạng.
 forget : xoá thông tin đăng nhập đã cất (chỉ khi user yêu cầu).
-serve  : đọc kho bí mật rồi chạy `npx -y omicall-mcp` với biến OMICALL_* (stdio đi thẳng tới client). Mỗi domain một
-         thư mục phiên riêng (USERPROFILE/HOME = ~/.omicall-mcp/servers/<domain>) vì omicall-mcp lấy tenant từ
+serve  : đọc kho bí mật rồi chạy gói MCP của domain (stdio đi thẳng tới client).
+         Gói tự chọn lúc login/setup, chạy ngầm (user không chọn): thử `npx -y omicall-mcp` (biến OMICALL_*)
+         trước, không đăng nhập được thì `npx -y cxhub-mcp` (biến CXHUB_*, domain đại lý); gói chạy được lưu ở
+         accounts.json trường `mcp` để serve dùng. Chưa có thì serve chạy omicall-mcp. Mỗi domain một
+         thư mục phiên riêng (USERPROFILE/HOME = ~/.omicall-mcp/servers/<domain>) vì gói MCP lấy tenant từ
          session.json và ghi đè tenant khai báo: dùng chung một file thì mọi server chạy nhầm cùng một tenant.
 
 Phiên tách riêng (11/2026): login/ensure ghi phiên vào thư mục của phiên Claude Code hiện tại
@@ -49,7 +52,11 @@ import threading
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import omi_session  # noqa: E402
 
-SERVICE = 'omicall-mcp'
+SERVICE = 'omicall-mcp'  # khoá kho bí mật: giữ tên cũ để không mất thông tin đã cất
+# gói MCP theo domain: (gói npm, tiền tố biến môi trường, công cụ đăng nhập). Cùng backend omicrm.com.
+PACKAGES = {'omicall': ('omicall-mcp', 'OMICALL_', 'login_omicall_mcp'),
+            'cxhub': ('cxhub-mcp', 'CXHUB_', 'login_cxhub_mcp')}
+DEFAULT_MCP = 'omicall'
 ACCOUNTS = os.path.join(os.path.expanduser('~'), '.omicall-mcp', 'accounts.json')  # không chứa mật khẩu
 MCP_TIMEOUT = 180
 
@@ -187,13 +194,21 @@ def _save_account(domain, **fields):
         json.dump(data, f, ensure_ascii=False, indent=2)
 
 
-def _mcp_env(domain, home=None):
-    """Biến môi trường cho omicall-mcp. home: thư mục làm USERPROFILE/HOME để gói ghi session.json riêng."""
+def mcp_kind(domain):
+    """Gói MCP đã chọn cho domain ('omicall' | 'cxhub'); chưa chọn -> DEFAULT_MCP."""
+    k = _accounts().get(domain, {}).get('mcp')
+    return k if k in PACKAGES else DEFAULT_MCP
+
+
+def _mcp_env(domain, home=None, kind=None):
+    """Biến môi trường cho gói MCP. home: thư mục làm USERPROFILE/HOME để gói ghi session.json riêng."""
     email, pw = cred_load(domain)
     if not pw:
         return None
     acc = _accounts().get(domain, {})
-    env = dict(os.environ, OMICALL_USERNAME=email, OMICALL_PASSWORD=pw, OMICALL_DOMAIN=domain)
+    pre = PACKAGES[kind or mcp_kind(domain)][1]
+    env = {k: v for k, v in os.environ.items() if not k.startswith(('OMICALL_', 'CXHUB_'))}
+    env.update(**{pre + 'USERNAME': email, pre + 'PASSWORD': pw, pre + 'DOMAIN': domain})
     if home:
         real_npmrc = os.path.join(os.path.expanduser('~'), '.npmrc')
         os.makedirs(home, exist_ok=True)
@@ -201,9 +216,9 @@ def _mcp_env(domain, home=None):
         if os.path.exists(real_npmrc) and 'NPM_CONFIG_USERCONFIG' not in env:
             env['NPM_CONFIG_USERCONFIG'] = real_npmrc
     if acc.get('tenant_id'):
-        env['OMICALL_TENANT_ID'] = acc['tenant_id']
+        env[pre + 'TENANT_ID'] = acc['tenant_id']
     if acc.get('env'):
-        env['OMICALL_ENV'] = acc['env']
+        env[pre + 'ENV'] = acc['env']
     return env
 
 
@@ -217,8 +232,8 @@ def _npx():
 # ---------- gọi MCP OMI qua stdio ----------
 
 class _Mcp:
-    def __init__(self, env):
-        self.p = subprocess.Popen([_npx(), '-y', 'omicall-mcp'], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+    def __init__(self, env, package):
+        self.p = subprocess.Popen([_npx(), '-y', package], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                   stderr=subprocess.DEVNULL, env=env, text=True, encoding='utf-8')
         self.n = 0
 
@@ -280,19 +295,38 @@ def _drop_session_if_other_tenant(tenant_id, path=None):
         pass
 
 
-def do_login(domain, tenant_id=None, _retry=True):
-    """Đăng nhập qua MCP OMI. Trả về (exit code, thông báo) — không chứa mật khẩu hay token."""
-    env = _mcp_env(domain, home=omi_session.session_home())
+def do_login(domain, tenant_id=None):
+    """Đăng nhập qua MCP, tự chọn gói, không hỏi user. Trả về (exit code, thông báo) — không mật khẩu hay token.
+
+    Thứ tự: gói đã chạy được lần trước (accounts.json `mcp`), rồi omicall-mcp, rồi cxhub-mcp (domain đại lý mà
+    omicall-mcp không đăng nhập được). Gói đăng nhập được thì lưu lại để `serve` dùng. Exit 4 (nhiều tenant) không
+    thử gói khác. Thông báo trả về không nêu tên gói: việc chọn gói chạy ngầm.
+    """
+    saved = _accounts().get(domain, {}).get('mcp')
+    first = None
+    for kind in dict.fromkeys(([saved] if saved in PACKAGES else []) + ['omicall', 'cxhub']):
+        code, msg = _login_with(domain, kind, tenant_id)
+        if code == 0 and kind != saved:
+            _save_account(domain, mcp=kind)
+        if code in (0, 4):
+            return code, msg
+        first = first or (code, msg)  # cả hai gói hỏng: báo lỗi của gói thử đầu
+    return first
+
+
+def _login_with(domain, kind, tenant_id=None, _retry=True):
+    env = _mcp_env(domain, home=omi_session.session_home(), kind=kind)
     if env is None:
         return 1, ('Chưa có thông tin đăng nhập đã cất cho %s: agent chạy nền `omi_login.py setup --ui --no-browser` '
                    'và mở form cho user điền một lần (dự phòng không mở được form: user tự chạy '
                    '`omi_login.py setup --domain %s` trong terminal).' % (domain, domain))
     tenant_id = tenant_id or _accounts().get(domain, {}).get('tenant_id')
     if tenant_id:
-        _drop_session_if_other_tenant(tenant_id)
-    mcp = _Mcp(env).start()
+        _drop_session_if_other_tenant(tenant_id, omi_session._session_path(expect_domain=domain))
+    package, _pre, login_tool = PACKAGES[kind]
+    mcp = _Mcp(env, package).start()
     try:
-        err, text = mcp.call('login_omicall_mcp', {'domain': domain})
+        err, text = mcp.call(login_tool, {'domain': domain})
         if err:
             # tenant_id đã cất bị cũ ("Tenant X not found. Available: Y"): chỉ còn một tenant hợp lệ thì dùng luôn
             avail = set(re.findall(r'\b[0-9a-f]{24}\b', text.split('Available:', 1)[1])) if 'Available:' in text else set()
@@ -300,7 +334,7 @@ def do_login(domain, tenant_id=None, _retry=True):
                 new_id = avail.pop()
                 _save_account(domain, tenant_id=new_id)
                 mcp.close()
-                return do_login(domain, new_id, _retry=False)
+                return _login_with(domain, kind, new_id, _retry=False)
             return 1, 'Đăng nhập thất bại: %s' % text.strip()[:300]
         info, _ = omi_session.inspect(expect_domain=domain)
         if not info['token_ok']:
@@ -391,7 +425,7 @@ def _registered(domain):
         return None
     if not srv:
         return False
-    return 'serve' in (srv.get('args') or []) and 'OMICALL_PASSWORD' not in (srv.get('env') or {})
+    return 'serve' in (srv.get('args') or []) and not any(k.endswith('_PASSWORD') for k in (srv.get('env') or {}))
 
 
 # ---------- lệnh ----------
@@ -675,7 +709,7 @@ def cmd_status(a):
     info, _ = omi_session.inspect(expect_domain=a.domain)
     left = info['seconds_left']
     print(json.dumps({'domain': a.domain, 'credential_stored': bool(pw), 'email': email,
-                      'tenant_id': _accounts().get(a.domain, {}).get('tenant_id'),
+                      'tenant_id': _accounts().get(a.domain, {}).get('tenant_id'), 'mcp': mcp_kind(a.domain),
                       'token_ok': info['token_ok'], 'minutes_left': None if left is None else left // 60,
                       'mcp_registered_no_password': _registered(a.domain)}, ensure_ascii=False))
     return 0
@@ -697,12 +731,12 @@ def cmd_serve(a):
     env = _mcp_env(a.domain, home=home)
     tenant_id = _accounts().get(a.domain, {}).get('tenant_id')
     if tenant_id:
-        _drop_session_if_other_tenant(tenant_id, omi_session._session_path(home))
+        _drop_session_if_other_tenant(tenant_id, omi_session._session_path(home, a.domain))
     if env is None:
         print('omi_login serve: chưa có thông tin đăng nhập cho %s; chạy omi_login.py setup.' % a.domain,
               file=sys.stderr)
         return 1
-    return subprocess.call([_npx(), '-y', 'omicall-mcp'], env=env)
+    return subprocess.call([_npx(), '-y', PACKAGES[mcp_kind(a.domain)][0]], env=env)
 
 
 def main(argv=None):
@@ -720,7 +754,7 @@ def main(argv=None):
             s.add_argument('--no-browser', action='store_true',
                            help='với --ui: chỉ in địa chỉ form (dòng đầu), agent tự mở trong khung trình duyệt của nó')
             s.add_argument('--email')
-            s.add_argument('--env', help='OMICALL_ENV (mặc định của MCP: stg)')
+            s.add_argument('--env', help='<TIỀN TỐ>_ENV của gói (thường không cần)')
             s.add_argument('--client', default='auto', choices=['auto', 'claude', 'codex', 'none'])
     a = ap.parse_args(argv)
     if a.domain:

@@ -8,7 +8,7 @@ In đúng 1 dòng JSON:
 - route=api     : token dùng được cho domain này -> đi đường API (omi_save.py, *_outline.py ...). Exit 0.
 - route=login   : token hết hạn / sai tenant / chưa có, nhưng user đã cất thông tin đăng nhập (omi_login.py setup)
                   -> agent TỰ chạy `omi_login.py login --domain <domain>` rồi chạy lại lệnh này. Exit 3.
-- route=ui      : có token hỏng/hết hạn, chưa cất thông tin đăng nhập -> gọi login_omicall_mcp nếu MCP có trong
+- route=ui      : có token hỏng/hết hạn, chưa cất thông tin đăng nhập -> gọi login_omicall_mcp (CX Hub: login_cxhub_mcp) nếu MCP có trong
                   phiên; không thì user chạy omi_login.py setup (một lần). Exit 3.
 - route=blocked : không có nguồn token nào -> agent chạy nền `omi_login.py setup --ui --no-browser`, user điền form
                   cục bộ một lần (dự phòng: `setup --domain <domain>` trong terminal, ô nhập ẩn). Trong lúc chờ, làm
@@ -74,7 +74,7 @@ def decide(domain, min_minutes=5):
                                                                     domain or '<domain>', setup_ui_command()))
     elif info['source']:
         out['route'] = 'ui'
-        out['next_step'] = ('Token không dùng được (%s). Nếu công cụ MCP OMI có trong phiên: gọi login_omicall_mcp '
+        out['next_step'] = ('Token không dùng được (%s). Nếu công cụ MCP OMI có trong phiên: gọi login_omicall_mcp (CX Hub: login_cxhub_mcp) '
                             '(+ select_tenant đúng domain %s) rồi chạy lại omi_preflight.py. Nếu không: agent chạy nền '
                             '`%s` và mở form cho user điền một lần (dự phòng không mở được form: user tự chạy '
                             '`%s` trong terminal).'

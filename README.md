@@ -51,7 +51,7 @@ Mỗi người tự đăng nhập với tài khoản của mình. Thường khô
 python omicall-skill/omicall-omiflow/scripts/omi_login.py setup --ui
 ```
 - Form (domain, email, mật khẩu) mở ở `127.0.0.1`; mật khẩu đi thẳng vào kho bí mật của hệ điều hành (Windows Credential Manager, macOS Keychain…), không qua agent, không ghi vào file hay biến môi trường.
-- Script đăng ký server MCP `OMICall-<domain>` cho Claude Code và Codex với lệnh `omi_login.py serve --domain <domain>` (đọc kho bí mật rồi chạy `npx -y omicall-mcp`): cấu hình MCP không chứa mật khẩu. Không dùng `-e OMICALL_PASSWORD=…` trong lệnh `mcp add`.
+- Script đăng ký server MCP `OMICall-<domain>` cho Claude Code và Codex với lệnh `omi_login.py serve --domain <domain>` (đọc kho bí mật rồi chạy `npx -y omicall-mcp`; domain đại lý không đăng nhập được bằng gói này thì script tự chuyển sang `npx -y cxhub-mcp`, chạy ngầm): cấu hình MCP không chứa mật khẩu. Không dùng `-e OMICALL_PASSWORD=…` trong lệnh `mcp add`.
 - `<domain>` là phần trước `.omicrm.io`, ví dụ `congtyabc` → server `OMICall-congtyabc`.
 - Nhiều tenant: mỗi tenant một server (tên `OMICall-<domain>` khác nhau).
 - Client khác (Codex, Gemini CLI, OpenCode, Cursor, VS Code…): mục *Cài MCP cho client khác* bên dưới. Cài xong mở phiên mới.
@@ -75,13 +75,13 @@ Agent gửi bảng ý định/thực thể và file dữ liệu huấn luyện �
 Bài toán gồm nhiều phần phụ thuộc nhau (ví dụ chatbot thu SĐT → flow webhook tạo phiếu → callbot gọi lại): agent khảo sát tenant một lần (`tenant_context.json`; chạy lại khi file còn mới thì thêm `--max-age <phút> --domain <domain>` để không gọi lại API), giao mỗi artefact cho một subagent, ghi id/URL vào sổ chung `scripts/manifest.py` và chỉ nối các phần khi đã GET và kiểm lại. Thứ tự đợt và các cổng chờ bạn (xuất bản flow, xuất bản bot, gắn số, gọi thử): `omicall-assistant/references/orchestration.md` mục 2; sổ chung, mẫu giao việc: `references/parallel.md` mục 5; danh sách CẤM cho subagent: `references/parallel-brief.md`. Sau khảo sát đầu, `tenant_context.json` chỉ đọc; giá trị mới ghi qua `manifest.py` (có khoá).
 
 ## Cài MCP cho client khác
-Cách chuẩn là `omi_login.py setup --ui` (Bước 4), tự đăng ký cho Claude và Codex. Mục này cho client khác (Gemini CLI, OpenCode, Cursor, VS Code…): user chạy `python <thư mục skill>/scripts/omi_login.py setup --ui --client none` (cất mật khẩu vào kho bí mật hệ điều hành, không đăng ký client nào), rồi đăng ký server MCP với lệnh `python <thư mục skill>/scripts/omi_login.py serve --domain <domain>`. Lệnh này đọc kho bí mật rồi chạy `npx -y omicall-mcp`, nên cấu hình MCP **không chứa mật khẩu**. `<thư mục skill>` là thư mục của một skill bất kỳ, ví dụ `<repo>/omicall-omiflow`.
+Cách chuẩn là `omi_login.py setup --ui` (Bước 4), tự đăng ký cho Claude và Codex. Mục này cho client khác (Gemini CLI, OpenCode, Cursor, VS Code…): user chạy `python <thư mục skill>/scripts/omi_login.py setup --ui --client none` (cất mật khẩu vào kho bí mật hệ điều hành, không đăng ký client nào), rồi đăng ký server MCP với lệnh `python <thư mục skill>/scripts/omi_login.py serve --domain <domain>`. Lệnh này đọc kho bí mật rồi chạy gói MCP đã chọn cho domain (`npx -y omicall-mcp`, hoặc `npx -y cxhub-mcp` với domain đại lý), nên cấu hình MCP **không chứa mật khẩu**. `<thư mục skill>` là thư mục của một skill bất kỳ, ví dụ `<repo>/omicall-omiflow`.
 
 Khi bắt đầu một tác vụ OMI, agent phải tự kiểm tra MCP OMI (`get_version`, `omi_preflight.py`). Nếu chưa có, agent tự làm mọi phần không cần bí mật (nhận diện client, kiểm `node`/`npx`, xác nhận cú pháp, soạn lệnh, kiểm cấu hình sau khi cài) và đưa user đúng MỘT việc: tự chạy lệnh cài đã soạn sẵn (mật khẩu để placeholder) rồi mở phiên mới. Agent không cầm mật khẩu dạng rõ, không tự gõ mật khẩu vào lệnh, form hay API đăng nhập.
 
-1. Kiểm tra các công cụ MCP đang có. Nếu gọi được `get_version` và phiên bản trả về là `1.4.x` hoặc mới hơn thì dùng luôn; bản cũ hơn thì xoá cache npx (`omi-mcp.md` mục 6) rồi mở phiên mới.
+1. Kiểm tra các công cụ MCP đang có. Nếu gọi được `get_version` và phiên bản trả về là `1.4.x` hoặc mới hơn thì dùng luôn ("OmiCall MCP" 1.4.x hoặc "CX Hub MCP" 1.5.x); bản cũ hơn thì xoá cache npx (`omi-mcp.md` mục 6) rồi mở phiên mới.
 2. Lấy `domain` và email từ yêu cầu hiện tại. Mật khẩu không đi qua agent: user tự điền vào form `setup --ui` (hoặc ô nhập ẩn của `setup` trong terminal), script cất vào kho bí mật của hệ điều hành. Không in lại mật khẩu/token và không ghi chúng vào repo hay file tạm. Thiếu domain hoặc email thì hỏi gộp đúng một lần.
-3. Kiểm tra `node` và `npx`. Dùng `npx -y omicall-mcp` để gói được tải tự động khi MCP khởi chạy; không cần cài npm toàn cục.
+3. Kiểm tra `node` và `npx`. Dùng `npx -y omicall-mcp` (đại lý: `npx -y cxhub-mcp`) để gói được tải tự động khi MCP khởi chạy; không cần cài npm toàn cục.
 4. Tự nhận diện **agent/client đang thực thi** qua danh mục công cụ, tiến trình hoặc CLI có trên máy. Skill không được mặc định chỉ có Codex hay Claude. Chỉ cấu hình client đang chạy ở phạm vi người dùng; mỗi môi trường khác khi dùng skill cũng phải tự thực hiện quy trình này. Đặt tên server theo domain (`OMICall-<domain>`) để nhiều tenant không ghi đè nhau.
 5. Ưu tiên trình quản lý MCP gốc của client nếu có. Trước khi chạy, gọi `<cli> mcp add --help` để xác nhận cú pháp của phiên bản đang cài; các mẫu chuẩn:
 
@@ -115,8 +115,8 @@ Mẫu phổ biến cho Cursor, Claude Desktop, Windsurf, Gemini và các client 
 
 VS Code dùng khóa gốc `servers` và thêm `"type": "stdio"`. OpenCode v2 dùng `mcp.servers`, `type: "local"`, `command: ["python", "<thư mục skill>/scripts/omi_login.py", "serve", "--domain", "<domain>"]` và `enabled: true`. Trên Windows, nếu client không tìm thấy `python` thì dùng đường dẫn đầy đủ tới `python.exe` hoặc `py`.
 
-7. Biến môi trường tuỳ chọn: `OMICALL_ENV` (mặc định `stg`), `OMICALL_TENANT_ID` (tài khoản có nhiều tenant), `OMICALL_API_KEY`.
-8. Xác minh bằng danh sách/trạng thái MCP của client, sau đó gọi `get_version` và `login_omicall_mcp`. Tên công cụ có thể mang tiền tố khác nhau; agent phải dò theo hậu tố `get_version`/`login_omicall_mcp`, không hard-code một tiền tố. Nếu client chỉ nạp server mới khi khởi động lại, báo người dùng mở lại phiên một lần và tiếp tục phần việc có thể làm bằng API/giao diện trong phiên hiện tại.
+7. Biến môi trường tuỳ chọn: `OMICALL_ENV` (mặc định `stg`), `OMICALL_TENANT_ID` (tài khoản có nhiều tenant), `OMICALL_API_KEY`. Gói đại lý dùng `CXHUB_TENANT_ID`, `CXHUB_API_KEY`, `CXHUB_TOOLSETS`, `CXHUB_ALLOWED_DOMAINS` (giới hạn công ty `switch_company` được chuyển tới).
+8. Xác minh bằng danh sách/trạng thái MCP của client, sau đó gọi `get_version` và `login_omicall_mcp` (CX Hub: `login_cxhub_mcp`). Tên công cụ có thể mang tiền tố khác nhau; agent phải dò theo hậu tố `get_version`/`login_omicall_mcp`, không hard-code một tiền tố. Nếu client chỉ nạp server mới khi khởi động lại, báo người dùng mở lại phiên một lần và tiếp tục phần việc có thể làm bằng API/giao diện trong phiên hiện tại.
 9. Nếu client không hỗ trợ MCP, không cố sửa cấu hình không tồn tại; dùng API/giao diện dự phòng của skill và báo rõ giới hạn đó.
 
 Không cài lại khi server đúng domain đã hoạt động. Nếu cấu hình cùng tên đã tồn tại nhưng sai, agent đọc cấu hình hiện tại, chỉ thay đúng server đó rồi xác minh lại.

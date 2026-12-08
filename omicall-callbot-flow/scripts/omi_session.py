@@ -2,13 +2,16 @@
 
 Thứ tự: biến môi trường OMI_TOKEN -> file OMI_TOKEN_FILE (do user tự đặt) -> phiên MCP (session.json, xem dưới).
 
-Phiên MCP tách riêng (✔ 11/2026, gói omicall-mcp lấy tenant từ session.json và ghi đè tenant khai báo, nên một file
+Gói MCP từ 12/2026 là cxhub-mcp (kế nhiệm omicall-mcp 1.4.1): ghi phiên vào <home>/.cxhub-mcp/session-<bindKey>.json,
+một file mỗi tài khoản/công ty; bản cũ ghi <home>/.omicall-mcp/. Đọc cả hai, ưu tiên file có claim domain khớp.
+
+Phiên MCP tách riêng (✔ 11/2026, gói MCP lấy tenant từ session.json và ghi đè tenant khai báo, nên một file
 chung làm mọi server/phiên dùng nhầm tenant):
 - Mỗi phiên Claude Code một file: ~/.omicall-mcp/sessions/<CLAUDE_CODE_SESSION_ID>/.omicall-mcp/session.json
   (env OMI_SESSION_KEY ghi đè khoá). Không có khoá phiên -> file chung cũ ~/.omicall-mcp/session.json.
 - Mỗi server MCP `OMICall-<domain>` một file: ~/.omicall-mcp/servers/<domain>/.omicall-mcp/session.json
   (omi_login.py serve). Có expect_domain mà file phiên chưa có token -> đọc file của server domain đó
-  (đường đăng nhập bằng công cụ login_omicall_mcp); claim domain vẫn được kiểm.
+  (đường đăng nhập bằng công cụ login_omicall_mcp (CX Hub: login_cxhub_mcp)); claim domain vẫn được kiểm.
 Không đọc cookie, không bao giờ in token. Tiền tố 'Bearer ' trong file/biến được tự bỏ.
 
 Dùng trong script:
@@ -32,10 +35,11 @@ import re
 import sys
 import time
 
-MCP_DIR_NAME = '.omicall-mcp'
+MCP_DIR_NAME = '.omicall-mcp'  # gốc của sessions/, servers/, accounts.json
+PKG_DIR_NAMES = ('.cxhub-mcp', '.omicall-mcp')  # nơi gói MCP ghi phiên (mới trước)
 KEYS = ('accessToken', 'access_token')
 DEFAULT_MIN_SECONDS = 300
-FIX_HINT = ('gọi lại login_omicall_mcp (MCP OMI), hoặc nhờ user tự cập nhật file OMI_TOKEN_FILE; '
+FIX_HINT = ('gọi lại login_omicall_mcp (CX Hub: login_cxhub_mcp) (MCP OMI), hoặc nhờ user tự cập nhật file OMI_TOKEN_FILE; '
             'chạy omi_preflight.py để biết bước kế tiếp')
 
 
@@ -50,7 +54,7 @@ def session_key():
 
 
 def session_home():
-    """Thư mục đặt làm USERPROFILE/HOME cho omicall-mcp khi đăng nhập từ script; None = home thật (file chung cũ)."""
+    """Thư mục đặt làm USERPROFILE/HOME cho gói MCP khi đăng nhập từ script; None = home thật (file chung cũ)."""
     k = session_key()
     return os.path.join(mcp_dir(), 'sessions', k) if k else None
 
@@ -61,17 +65,29 @@ def server_home(domain):
     return os.path.join(mcp_dir(), 'servers', d)
 
 
-def _session_path(home=None):
-    """session.json mà omicall-mcp đọc/ghi khi chạy với home này (mặc định: home của phiên hiện tại)."""
+def _session_path(home=None, expect_domain=None):
+    """File phiên mà gói MCP đọc/ghi khi chạy với home này (mặc định: home của phiên hiện tại).
+
+    Thứ tự: <home>/.cxhub-mcp rồi <home>/.omicall-mcp; trong mỗi thư mục session.json rồi session-*.json.
+    cxhub-mcp giữ một file mỗi công ty (switch_company): có expect_domain thì lấy file mới nhất có claim domain
+    khớp, không có thì file mới nhất.
+    """
     if home is None:
         home = session_home() or os.path.expanduser('~')
-    path = os.path.join(home, MCP_DIR_NAME, 'session.json')
-    if not os.path.exists(path):
-        # omicall-mcp >= 1.4.1 ghi session-<bindKey>.json thay cho session.json: lấy file mới nhất
-        alts = glob.glob(os.path.join(home, MCP_DIR_NAME, 'session-*.json'))
-        if alts:
-            return max(alts, key=os.path.getmtime)
-    return path
+    files = []
+    for d in PKG_DIR_NAMES:
+        base = os.path.join(home, d)
+        alts = sorted(glob.glob(os.path.join(base, 'session-*.json')), key=os.path.getmtime, reverse=True)
+        files += [p for p in [os.path.join(base, 'session.json')] + alts if os.path.exists(p)]
+    if expect_domain:
+        want = _norm_domain(expect_domain)
+        for p in files:
+            tok = _read_session(p)
+            if tok and _token_domain(_clean(tok)) == want:
+                return p
+    if files:
+        return max(files, key=os.path.getmtime)
+    return os.path.join(home, PKG_DIR_NAMES[0], 'session.json')
 
 
 def _find(obj):
@@ -123,10 +139,10 @@ def find_token(expect_domain=None):
             print('CẢNH BÁO: OMI_TOKEN_FILE rỗng: %s' % path, file=sys.stderr)
         else:
             print('CẢNH BÁO: OMI_TOKEN_FILE trỏ tới file không tồn tại: %s' % path, file=sys.stderr)
-    tok = _read_session(_session_path())
+    tok = _read_session(_session_path(expect_domain=expect_domain))
     tok = _clean(tok) if tok else None
     if expect_domain and not (tok and _token_domain(tok) == _norm_domain(expect_domain)):
-        alt = _read_session(_session_path(server_home(expect_domain)))
+        alt = _read_session(_session_path(server_home(expect_domain), expect_domain))
         if alt and _token_domain(_clean(alt)) == _norm_domain(expect_domain):
             return _clean(alt), 'MCP server session.json'
     if tok:

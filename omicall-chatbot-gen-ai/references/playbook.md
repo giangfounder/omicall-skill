@@ -11,10 +11,10 @@ Hỏi một lần: (1) **domain doanh nghiệp**; (2) đăng nhập: không hỏ
 # Workflow
 
 ## Bước 0 — Đăng nhập (MCP OMI trước) & lấy token — chi tiết `references/omi-mcp.md`
-- **MCP OMI + `omi_login.py` (chuẩn)**: `omi_preflight.py` báo `blocked` (hoặc `ensure` báo `need=setup`) → mở form đăng nhập cục bộ theo mục *Đăng nhập an toàn*. `route=login` (hết hạn, sai tenant) → agent tự chạy `omi_login.py login --domain <domain>`, không hỏi user. MCP có trong phiên thì `login_omicall_mcp` (+ `select_tenant`) cũng được. Token cho API lấy bằng `omi_session.py` (không in token). Chi tiết `references/omi-login.md` mục 2a. Script khác import `omi_session.headers()`.
+- **MCP OMI + `omi_login.py` (chuẩn)**: `omi_preflight.py` báo `blocked` (hoặc `ensure` báo `need=setup`) → mở form đăng nhập cục bộ theo mục *Đăng nhập an toàn*. `route=login` (hết hạn, sai tenant) → agent tự chạy `omi_login.py login --domain <domain>`, không hỏi user. MCP có trong phiên thì `login_omicall_mcp` (CX Hub: `login_cxhub_mcp`) (+ `select_tenant`) cũng được. Token cho API lấy bằng `omi_session.py` (không in token). Chi tiết `references/omi-login.md` mục 2a. Script khác import `omi_session.headers()`.
 - **Tra một lần bằng MCP**, lưu `tenant_context.json` ở scratchpad: `get_service_package` (module `integrated`, `ai`), `get_all_channels` (oa_id, page_id, widget, bot_id để gắn bot), `list_agents` (nhân viên nhận chuyển hội thoại).
 - Dự phòng không có MCP: user tự đặt `OMI_TOKEN_FILE` (`omi_session.py` đọc), hoặc làm trên giao diện. Không đọc cookie bằng JS/CDP. Xem mục *Đăng nhập an toàn*.
-- Base API (MCP 1.4.0 chỉ xem bot: `list_omibots`, `get_omibot`; dựng và lưu qua API): `https://chatbot-gateway-v1-stg.omicrm.com` (`Authorization: Bearer <token>`).
+- Base API (MCP chỉ xem bot: `list_omibots`, `get_omibot` — CX Hub: `list_ai_bots`, `get_ai_bot`; dựng và lưu qua API): `https://chatbot-gateway-v1-stg.omicrm.com` (`Authorization: Bearer <token>`).
 
 ## Bước 1 — Baseline schema
 - `POST /omiai_assistant/get/{bot_id}` body `{"_id": bot_id}` → cấu trúc bot hiện có (nếu cần tạo mới: dựng payload theo api-reference).
@@ -72,7 +72,7 @@ Nguồn là tài liệu hướng dẫn chính thức; chưa đối chiếu bằn
 
 # Đăng nhập an toàn
 - **Không** tự điền username/password vào form đăng nhập hay API đăng nhập bằng script/JS, kể cả khi đã có sẵn thông tin đăng nhập.
-- **Một cách đăng nhập duy nhất** (`conversation.md` mục 1, chi tiết `omi-login.md` mục 2a): `ensure` báo `need=setup` → agent chạy nền `python "<thư mục skill>/scripts/omi_login.py" setup --ui --no-browser`, mở địa chỉ in ra trong khung trình duyệt của agent; user tự điền form (agent không đọc, không chụp form), chờ `OMI_LOGIN_RESULT=OK|FAIL`. Không có trình duyệt thì bỏ `--no-browser`. `setup` trong terminal (ô nhập ẩn) chỉ là dự phòng khi không mở được form. Về sau agent tự `omi_login.py login` hoặc `login_omicall_mcp`, đọc token bằng `scripts/omi_session.py`. Không nhận mật khẩu qua chat, không in mật khẩu/token, không ghi bí mật vào repo hoặc file tạm.
+- **Một cách đăng nhập duy nhất** (`conversation.md` mục 1, chi tiết `omi-login.md` mục 2a): `ensure` báo `need=setup` → agent chạy nền `python "<thư mục skill>/scripts/omi_login.py" setup --ui --no-browser`, mở địa chỉ in ra trong khung trình duyệt của agent; user tự điền form (agent không đọc, không chụp form), chờ `OMI_LOGIN_RESULT=OK|FAIL`. Không có trình duyệt thì bỏ `--no-browser`. `setup` trong terminal (ô nhập ẩn) chỉ là dự phòng khi không mở được form. Về sau agent tự `omi_login.py login` hoặc `login_omicall_mcp` (CX Hub: `login_cxhub_mcp`), đọc token bằng `scripts/omi_session.py`. Không nhận mật khẩu qua chat, không in mật khẩu/token, không ghi bí mật vào repo hoặc file tạm.
 - **Dự phòng khi client chưa nạp MCP trong phiên hiện tại**: mở editor trong browser pane, nhờ user tự đăng nhập một lần rồi làm trên giao diện, hoặc user tự đặt `OMI_TOKEN_FILE`. Không đọc cookie bằng JS/CDP; bị lớp an toàn chặn thì không tìm cách lách — hoàn tất cấu hình MCP và yêu cầu mở lại phiên khi client bắt buộc.
 
 # Gotchas chí tử (mọi tenant — sai là hỏng)

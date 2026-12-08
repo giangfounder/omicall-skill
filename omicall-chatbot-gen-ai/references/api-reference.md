@@ -1,7 +1,7 @@
 # OMiCALL AI Chatbot (OmiBot) — API Reference & Schemas
 
 ## Base URL & Auth
-`https://chatbot-gateway-v1-stg.omicrm.com` (cùng gateway callbot). Header `Authorization: Bearer <accessToken>`. Token: chỉ lấy qua `scripts/omi_session.py` (phiên MCP OMI `login_omicall_mcp`, hoặc `OMI_TOKEN_FILE` do user tự đặt) — không đọc cookie bằng JS/CDP, không điền form đăng nhập hộ user (`playbook.md` mục "Đăng nhập an toàn").
+`https://chatbot-gateway-v1-stg.omicrm.com` (cùng gateway callbot). Header `Authorization: Bearer <accessToken>`. Token: chỉ lấy qua `scripts/omi_session.py` (phiên MCP OMI `login_omicall_mcp` / `login_cxhub_mcp` hoặc `omi_login.py login`, hoặc `OMI_TOKEN_FILE` do user tự đặt) — không đọc cookie bằng JS/CDP, không điền form đăng nhập hộ user (`playbook.md` mục "Đăng nhập an toàn").
 
 > Đã verify trên tenant thật — bot kênh Zalo OA, gpt-4o-mini, SCENARIO_HANDLER.
 

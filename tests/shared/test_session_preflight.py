@@ -158,6 +158,21 @@ class TestPreflight(Base):
         code, j, _, _ = self.preflight(domain="congtykhac")
         self.assertNotEqual(code, 0)
 
+    def test_cxhub_picks_file_of_domain(self):
+        # cxhub-mcp: một file session-<bindKey>.json mỗi công ty (switch_company); file mới nhất có thể là công ty khác
+        self.env["OMI_SESSION_KEY"] = "phien-c"
+        d = self.home / ".omicall-mcp" / "sessions" / "phien-c" / ".cxhub-mcp"
+        d.mkdir(parents=True)
+        (d / "session-aaa.json").write_text(json.dumps({"accessToken": fake_jwt()}), encoding="utf-8")
+        newer = d / "session-bbb.json"
+        newer.write_text(json.dumps({"accessToken": fake_jwt(domain="congtyb")}), encoding="utf-8")
+        os.utime(newer, (time.time() + 60, time.time() + 60))
+        code, j, _, _ = self.preflight()
+        self.assertEqual(code, 0)
+        self.assertTrue(j["domain_match"])
+        code, j, _, _ = self.preflight(domain="congtyb")
+        self.assertEqual(code, 0)
+
 
 class TestSession(Base):
     def test_not_jwt_clear_message(self):
