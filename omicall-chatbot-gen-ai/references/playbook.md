@@ -58,13 +58,13 @@ Nguồn là tài liệu hướng dẫn chính thức; chưa đối chiếu bằn
 ## Bước 6 — RAG/Training + Verify + Giao (luồng VERIFIED)
 1. Tạo dữ liệu đào tạo **"Dữ liệu khác"** bằng API (không cần UI): upload file lên `file_store/put_v2` (`business_type=warehouse_of_knowledge_files`, field `file_0`) → tạo record `warehouse_of_knowledge/other/add` (base `external-v1-stg.omicrm.com`, **Bearer token**, body có `object_info` + `add_bot_uuids`) → **gọi `other/training/<record _id>`** để chạy huấn luyện (sau `add` record còn `not_training`). Chi tiết + body chuẩn: `references/api-reference.md` mục **"RAG — Dữ liệu khác"** và "Tạo bot mới + nạp RAG" (đã verify end-to-end: file ≤15MB, ref_id = record `_id`). Script: `scripts/rag_upload.py` (`--dry-run` để xem trước; chạm quota thì dừng, hỏi user).
 2. **Gắn file vào Ngữ cảnh bắt đầu → Kho tri thức → Dữ liệu khác**: set `vector_store` + `campaign.nodes[BEGIN].ai_analyze.vector_store_ids=[record _id]` rồi `save_draft_v2`. Sau save `file_training_status:"completed"` = đã train xong, bot trả lời được bằng kiến thức.
-3. Test chat: `POST /omiai_assistant/bot_testing_v2` **chỉ để kiểm cấu hình** (trả `{"payload":true}` = ACK, không có câu trả lời — api-reference.md mục "Intent custom"); chat thật qua "Trò chuyện thử" hoặc widget LiveTalk test (Bước 7).
+3. Test chat: `POST /omiai_assistant/bot_testing_v2` **chỉ để kiểm cấu hình** (trả `{"payload":true}` = ACK, không có câu trả lời — api-reference.md mục "Intent custom"); chat thật qua widget LiveTalk test (Bước 7); "Trò chuyện thử" chỉ chạy bản đã xuất bản, mỗi tin một phiên.
 4. Verify: `GET bot` (chỉ in trường cần kiểm tra; `validate_bot.py --mode post --sent` tự kiểm checklist) + reload editor + test tin nhắn. Giao: editor URL `https://{domain}.omicrm.io/ai/bot/edit/{bot_id}?lng=vi`, nội dung theo mục "Giao kết quả".
 5. **Kiểm thử bằng MCP**: `get_contact_by_phone` hoặc `search_contacts` để kiểm tra dữ liệu bot tra cứu; `search_conversations` + `search_channel_messages` để xem hội thoại thật bot đã trả lời; `create_contact` để tạo khách mẫu (dọn bằng `delete_contact` khi user đồng ý). `send_*_message` gửi cho người thật — chỉ khi user đồng ý.
 
 ## Bước 7 — Gắn LiveTalk, kiểm thử, tối ưu — chi tiết `references/livetalk-test-optimize.md`
 1. **Gắn kênh**: chỉ dùng widget LiveTalk test riêng (không gắn vào kênh đang phục vụ khách thật). Chọn bot ngay trên kênh, hoặc OMIFlow `GENERAL` (hội thoại mới, lọc đúng widget test) → `OMI_BOT_AI` (skill `omicall-omiflow`; tốn quota flow → hỏi user).
-2. **Chat thử**: "Trò chuyện thử" trong editor hoặc đóng vai khách trên widget test; `/end` theo Gotchas. Xác minh bản nháp hay bản xuất bản đang trả lời trước khi kết luận.
+2. **Chat thử**: đóng vai khách trên widget test / trang `/livetalk/demo` (kênh thật, nhiều lượt); `/end` theo Gotchas. "Trò chuyện thử" trong editor chỉ chạy bản ĐÃ xuất bản và mỗi tin là một phiên mới → chỉ để xem câu trả lời một lượt (`livetalk-test-optimize.md` mục 3 "Cách chat thử"). Bot chưa xuất bản thì chỉ test được sau khi user cho xuất bản.
 3. **Bộ câu hỏi** (hệ chấm duy nhất của skill này; không báo điểm theo thang 12 tình huống của `test-cases.md`): phủ 14 nhóm G1–G14 (mở đầu, FAQ, từng ý định, thu thông tin, API, ngoài dữ liệu, ngoài phạm vi, gặp nhân viên, khiếu nại, dữ liệu nhạy cảm, chống dẫn dắt, nhiều lượt, nhiều ý, kết thúc). Kỳ vọng chỉ lấy từ dữ liệu của bot.
 4. **Chấm** 5 tiêu chí 0–2 (nội dung, ý định, không bịa, giọng văn, chuyển nhân viên) + đánh dấu lỗi nghiêm trọng; đạt khi không lỗi nghiêm trọng và ≥ 85%.
 5. **Tối ưu** theo bảng triệu chứng → chỗ sửa; snapshot trước khi sửa, mỗi vòng một nhóm nguyên nhân, `save_draft_v2`, chạy lại toàn bộ bộ câu hỏi, tối đa 3 vòng.
@@ -99,8 +99,7 @@ Nguồn là tài liệu hướng dẫn chính thức; chưa đối chiếu bằn
 - **Biến Đa kênh dùng được trong body webhook của bot** (danh sách từ editor 11/2026, giá trị chưa đối chiếu hết): `social_customer_name`, `social_id`, `social_session_id`, `social_content`, `social_content_type`, `social_embedded_file` (file của tin hiện tại), `social_lt_phone_number`, `social_lt_email`, `social_phone_number_linked`, `social_channel`, `social_chatbot_waiting`… `social_embedded_file` chỉ chứa file của tin đang xử lý, không giữ ảnh tin trước.
 - **File GET đã che** (`omi_bot_lib.py`, `bot_outline.py --save` ghi giá trị `Authorization` thành `***`): không dùng làm base để lưu khi bot có Truy vấn mang header Authorization — lưu sẽ ghi đè token thật (`validate_bot.py` báo FAIL X6). Cần xác nhận cách lấy base chưa che an toàn trước khi sửa bot loại này.
 - **Editor kịch bản (UI)**: tạo nút con từ "Nút kế tiếp" rồi đi tiếp sang nút cháu trong cùng chuỗi ngăn kéo → cấu hình nút con bị mất khi lưu. Mỗi nút: điền → đóng hết ngăn kéo → Lưu lại → GET kiểm tra. Nút X của ngăn kéo cuối nằm trùng menu "Tổng đài": đóng ngăn kéo cuối bằng cách bấm vùng mờ bên trái, không bấm X. Chỉ tính là đã lưu khi thấy "Cập nhật thành công".
-- **Kiểm tra `history_config.enable`** khi tối ưu (có bot mặc định `false` → quên lượt trước). Số liệu chốt (giá, điều kiện) đưa thẳng vào prompt, RAG lo phần chi tiết.
-- **Giới hạn gói (plan) của tenant**: có thể chỉ cho 1 "File văn bản" mỗi lúc (`0/1`). Phải xoá/gỡ file cũ khỏi "Dữ liệu khác" (tab Đào tạo) trước khi thêm file mới nếu báo "đã đạt giới hạn cho phép".
+- **Bộ nhớ hội thoại (quy tắc gốc)**: UI ghi "Cấu hình bộ nhớ BOT" = "Không áp dụng" (`history_config.enable:false`) vẫn nhớ 6 tin gần nhất trong phiên; tài liệu V2: chọn ý định dựa trên tối đa 10 tin gần nhất. Thấy bot quên lượt trước (hỏi lại, xưng hô sai) → bật `history_config.enable` và đặt `history_length`; mức khác biệt thực tế giữa bật/tắt: Cần xác nhận. Bot mở phiên mới mỗi tin (Trò chuyện thử, `waiting_time` 0) thì không nhớ gì, bất kể cấu hình. Số liệu chốt (giá, điều kiện) đưa thẳng vào prompt, RAG lo phần chi tiết.
 
 ## Chỉ liệt kê intent nào cần flow xử lý riêng
 Hệ thống này chạy tương tự N8N: **chỉ những ý định cần rẽ nhánh/flow xử lý riêng (gọi API, thu biến, chuyển bước) mới cần khai báo trong Ngữ cảnh bắt đầu**. Ý định thuần Q&A (khách hỏi kiến thức chung) — bot đã tự trả lời qua system_prompt + RAG, KHÔNG cần liệt kê thành Trường hợp riêng. Trước khi thêm 1 Trường hợp, hỏi: "ý định này có phải bot làm gì đặc biệt ngoài việc trả lời văn bản không?" — nếu chỉ trả lời từ RAG thì bỏ qua.
@@ -141,7 +140,7 @@ Trước khi tạo OMIFlow/file dữ liệu đào tạo mới, luôn xem đèn q
 - OMIFlow: 1/1 flow
 - Dữ liệu đào tạo (Đào tạo → Dữ liệu khác): 1/1 file văn bản, 0/1 file online, 0/10 website
 - Bot AI: quota theo gói riêng
-Nếu chạm quota, hỏi user quyết định: gỡ cũ / gộp chức năng / nâng gói. **Đừng đoán** — quyết định này ảnh hưởng cost và cần user chốt.
+Báo "đã đạt giới hạn cho phép" khi thêm file = chạm quota: phải gỡ file cũ khỏi "Dữ liệu khác" (tab Đào tạo) trước. Nếu chạm quota, hỏi user quyết định: gỡ cũ / gộp chức năng / nâng gói. **Đừng đoán** — quyết định này ảnh hưởng cost và cần user chốt.
 
 # Giao kết quả
 Báo user, không kèm token hay dữ liệu bí mật:
@@ -156,7 +155,7 @@ Endpoint, schema bot top-level + campaign + ví dụ đã verify, checklist vali
 Chatbot ↔ CRM (Hướng A Public API, cấu hình Truy vấn trỏ OMIFlow; dựng flow ở skill `omicall-omiflow`): **`references/crm-integration.md`**. Thao tác giao diện: **`references/ui-gotchas.md`**.
 Gắn LiveTalk, bộ câu hỏi thử, tiêu chí chấm, bảng lỗi → chỗ sửa, báo cáo trước/sau: **`references/livetalk-test-optimize.md`** + `scripts/eval_report.py`.
 MCP OMI — cài đặt, đăng nhập, công cụ cho từng bước, cách tiết kiệm token: **`references/omi-mcp.md`** (bản chép từ `shared/`, giống hệt trong 7 skill OMI). Token cho API: `scripts/omi_session.py`.
-Script riêng: `scripts/validate_bot.py` (checklist C1–C7 + X1–X10), `scripts/bot_outline.py`, `scripts/build_bot.py`, `scripts/rag_upload.py`, `scripts/omi_bot_lib.py`, `scripts/eval_report.py`.
+Script riêng: `scripts/validate_bot.py` (checklist C1–C7 + X0–X11), `scripts/bot_outline.py`, `scripts/build_bot.py`, `scripts/rag_upload.py`, `scripts/omi_bot_lib.py`, `scripts/eval_report.py`.
 
 # Bảo trì skill
 1. **Học kiến thức mới → ghi vào skill**: schema/key mới (intent, action, RAG, cách lưu), edge-case → cập nhật `SKILL.md` / `references/api-reference.md` / `references/node-status.json` (nhãn chỉ nâng khi có bằng chứng GET thật).

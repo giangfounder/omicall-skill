@@ -28,8 +28,8 @@ Chrome CDP port 9222, profile riêng theo tenant: `Start-Process chrome.exe -Arg
 ## Cài đặt "Suy diễn" của bot = `mode_reply` / `content_reply` (✔ UI 10/2026)
 - Mở: bấm tên bot (cạnh tab Đào tạo) → khối "Cấu hình" → **Suy diễn**: "Cho phép" (BOT trả lời cả câu ngoài kho tri thức) / "Không cho phép" (không tìm thấy trong kho tri thức thì từ chối, gửi **Câu trả lời mặc định** — bắt buộc, ≤256 ký tự).
 - Lưu UI với "Cho phép" → GET `mode_reply:""`, `content_reply:""`. "Không cho phép" + câu mặc định → `mode_reply:"static"`, `content_reply:"<câu>"`. Gửi `static` qua `save_draft_v2` có lần GET lại thành `mode_reply:"auto"`, `content_reply:""` (UI vẫn tô "Không cho phép", ô câu mặc định trống) — nguyên nhân: Cần xác nhận.
-- "Không cho phép" gửi câu mặc định cho khách. Muốn "không trả lời được thì chuyển nhân viên": dùng "Cho phép" + prompt cấm suy diễn + trường hợp chuyển nhân viên (flow phụ thuộc; bot vẫn gửi 1 câu, mục "Bot không im lặng được" dưới), rồi test câu ngoài dữ liệu.
-- Cùng khối có "Cấu hình bộ nhớ BOT" (= `history_config`): "Không áp dụng" thì BOT vẫn nhớ 6 tin gần nhất trong phiên.
+- "Không cho phép" gửi câu mặc định cho khách. Muốn "không trả lời được thì chuyển nhân viên": dùng "Cho phép" + prompt cấm suy diễn + nối nhánh `bot_can_not_answer` và trường hợp gặp nhân viên tới chuyển nhân viên (`playbook.md` mục "Cơ chế mỗi lượt") (flow phụ thuộc; bot vẫn gửi 1 câu, mục "Bot không im lặng được" dưới), rồi test câu ngoài dữ liệu.
+- Cùng khối có "Cấu hình bộ nhớ BOT" (= `history_config`): "Không áp dụng" thì BOT vẫn nhớ 6 tin gần nhất trong phiên (cách dùng: `playbook.md` Gotchas "Bộ nhớ hội thoại").
 
 ## Bot không im lặng được khi đi tới nút Kết thúc (✔ test LiveTalk thật 10/2026)
 - Đường vào: LiveTalk → OMIFlow `OMI_BOT_AI` → bot. Trường hợp (CUSTOM_INTENT hoặc `bot_can_not_answer`) → `END_BOT`: bot **vẫn gửi một câu LLM tự soạn** (vd. "Em không có thông tin… vui lòng liên hệ…") rồi mới kết thúc; prompt cấm trả lời không chặn được câu này. Chèn ACTION (`ADD_CLASSIFY`) trước `END_BOT` cũng không chặn.
