@@ -38,7 +38,7 @@ Mỗi trường tạo ra một **mã ngẫu nhiên** (`field_code`) — dùng m�
 - Kiểu Ngày: chọn "Thời gian" → "Ngày (dd/MM/yyyy)" (`field_type:"date"`); có công tắc "Thuộc tính kỉ niệm" (nhiều khả năng là `is_memory`).
 - Lưu lại làm các trường mặc định nhóm Thông tin cá nhân đổi `order`; không ảnh hưởng field_code.
 - Thiết kế lịch hẹn cho flow nhắc trước N ngày: cần **một trường Ngày** để làm điều kiện "Xảy ra định kỳ" (trường chữ không dùng được) và có thể giữ **một trường chữ** dd/MM/yyyy cho bot đọc. Flow ghi trường Ngày bằng chuỗi `"dd/MM/yyyy"` (✔ 16/11, `omicall-omiflow` `node-action-contact.md` 3.2b).
-- MCP `create_contact`, `search_contacts` trả 500 trên tenant này (16/11) → tạo khách thử trên giao diện CRM.
+- MCP `create_contact`, `search_contacts` từng trả 500 (16/11) → MCP trả 500 thì đăng nhập lại MCP rồi thử lại trước (`omi-mcp-tools.md`, ✔ 18/11/2026); vẫn lỗi mới tạo khách thử trên giao diện CRM.
 
 ## 2. Phiếu ghi (`/config/attribute/ticket/{tab}`)
 Tab: **Chủ đề**, **Trạng thái**, **Thuộc tính**, **Nhóm tiếp nhận**.
@@ -85,7 +85,7 @@ Tên hiển thị trường tự tạo nằm ở `field_name.custom`. `scripts/t
 - Bài toán pipeline/lead → dùng bộ trạng thái khách hàng (WIN/LOST cho báo cáo), đổi trạng thái làm mốc nối flow.
 - Bài toán SLA phiếu → ưu tiên cấu hình sẵn của Chủ đề (hạn theo độ ưu tiên, ca làm việc, nhắc trước) trước khi dựng OMIFlow; OMIFlow chỉ bù phần thiếu (vd. hạn phản hồi đầu tiên, leo thang).
 - Trường có tập giá trị cố định (hạng, nguồn lead, kết quả gọi) → Danh sách tùy chọn / Ô chọn; nhớ kiểu này không nhận biến trong flow. Giá trị lấy từ hệ thống ngoài, thay đổi thường xuyên → để Hộp ký tự (nhận biến) thay vì dropdown nhập tay.
-- Danh mục phiếu (Chủ đề) đọc bằng MCP `get_ticket_categories`; lệnh này có thể lỗi 500 → xem tab Chủ đề trên giao diện (mở chủ đề chỉ để xem, bấm Đóng).
+- Danh mục phiếu (Chủ đề) đọc bằng MCP `get_ticket_categories`; lệnh này có thể lỗi 500 → MCP trả 500 thì đăng nhập lại MCP rồi thử lại trước (`omi-mcp-tools.md`, ✔ 18/11/2026); vẫn lỗi mới xem tab Chủ đề trên giao diện (mở chủ đề chỉ để xem, bấm Đóng).
 - **Tạo chủ đề phiếu** (✔ UI 11/2026): `/config/attribute/ticket/topic` → "Thêm mới" → "Tên chủ đề" (≤48 ký tự), giữ "Bộ thuộc tính mặc định" và bộ trạng thái có sẵn → nút "Thêm mới" ở góc dưới → toast "Thêm mới thành công". Id chủ đề không hiện trên giao diện và XHR khác domain không bắt được: lấy id bằng cách chọn chủ đề trong nút Tạo phiếu của flow rồi GET flow (`ticket_detail.ticket_category_id`, editor `datas.topic.value`).
 - Tạo/sửa cấu hình là thao tác ghi trên tenant khách → hỏi user trước.
 

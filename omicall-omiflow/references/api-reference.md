@@ -14,7 +14,7 @@ Loại nút nào đã có JSON kiểm chứng: `references/node-status.json`. C�
 | POST | `/omi_v2/campaign/update_v2/{id}` | Cập nhật (tạo phiên bản mới) — multipart `file` | mã UI, chưa kiểm chứng → không dùng |
 | POST | `/omi_v2/campaign/save_draft_v2` | Lưu nháp — multipart `file` = toàn bộ object GET (giữ `_id`) đã sửa `nodes`/`edges`/`custom_variables`; trả `status_code` 9999 + payload | ✔ (10/2026, flow chưa xuất bản) |
 | GET | `/campaign/update_status/{id}?status=<...>` | Bật hoặc tắt flow | mã UI |
-| POST | `/omi_v2/campaign/delete/{id}` · `/omi_v2/campaign/delete_many` | Xoá | mã UI — chỉ khi user yêu cầu |
+| DELETE | `/omi_v2/campaign/delete/{id}` (✔ 16/11/2026) · `/omi_v2/campaign/delete_many` (chưa dùng) | Xoá | chỉ khi user duyệt rõ (mục Xoá flow) |
 | GET | `/omi_v2/campaign/search_version` | Lịch sử phiên bản | mã UI |
 | — | `/omi_v2/campaign/log/search`, `/log/route`, `/log/count_failure/{uuid}`, `/log/warning_fail`, `/action_error/retry`, `/delay_action/continue` | Lịch sử chạy, lỗi, chạy lại, tiếp tục nút Delay. `log/search` ✔ 10/2026: `POST ?page=1&size=50` body `{}` trả mọi flow, mỗi item có `campaign_id`, `campaign_name`, `total_credit`, `credit_counts[]` (`concepts.md` mục 6a); lọc theo `campaign_id` trong body không ăn (Cần xác nhận tên trường lọc) | mã UI |
 | — | `/omi_v2/campaign/start/by/excel` | Kích hoạt bằng Excel | mã UI |
@@ -88,7 +88,7 @@ Chạy tự động: `python <thư mục skill>/scripts/validate_flow.py <GET.js
 3. **[C3]** Mọi `{{code}}` trong văn bản (tên phiếu, body API, prompt, popup) được khai báo: trigger `multi_variables`, `custom_variables`, biến thu thập, biến form, hoặc biến hệ thống; dùng **mã**, không dùng tên biến **[X4]**. UI không còn cảnh báo "biến liên kết có vấn đề".
 4. **[C4]** CONDITION so sánh với giá trị do AI trả về: giá trị không có khoảng trắng thừa, khớp đúng danh sách mã trong prompt **[X5]**.
 5. **[C5]** Sau `ADD_TICKET` cần gắn cuộc gọi hoặc người liên quan: có `DELAY` (5–10 giây) trước `GET_RELATED` cuộc gọi (bản ghi cuộc gọi chưa có ngay) **[X6]**.
-6. **[C6]** Số nút ≤ quota gói; flow mới chỉ lưu nháp, **chưa xuất bản** cho tới khi test xong và user duyệt (giữ quy ước Hoạt động của user, `SKILL.md` Rule 3; nháp có chạy hay không: Cần xác nhận). Validator kiểm "chưa xuất bản" ở mode post (thiếu `is_publish` → WARN Cần xác nhận) và cảnh báo khi payload mode pre có `is_publish=true`; quy ước mặc định (Hoạt động, Không giới hạn lượt, không khoảng hiệu lực) kiểm ở **[X11]**.
+6. **[C6]** Số nút ≤ quota gói; flow mới chỉ lưu nháp, **chưa xuất bản** cho tới khi test xong và user duyệt (giữ quy ước Hoạt động của user, `SKILL.md` Rule 3; nháp không nhận webhook — `not_found_campaign`, ✔ 12/2026; trigger khác: Cần xác nhận). Validator kiểm "chưa xuất bản" ở mode post (thiếu `is_publish` → WARN Cần xác nhận) và cảnh báo khi payload mode pre có `is_publish=true`; quy ước mặc định (Hoạt động, Không giới hạn lượt, không khoảng hiệu lực) kiểm ở **[X11]**.
 7. **[C7]** Test: gọi URL webhook bằng cURL hoặc tạo sự kiện thật (khi user đồng ý) → tab **Lịch sử** của flow xem từng nút chạy và nhánh đã đi. Validator không thay được bước này.
 8. **[X3]** Nút cuối chuỗi không phải `DELAY` hoặc `CONDITION` (lưu sẽ thất bại; kết thúc bằng nút Hành động — `node-editor-get.md`).
 9. **[X8]** Thuộc tính khách kiểu danh sách (`is_list` trong `tenant_context.json`) không nhận biến: rẽ nhánh theo giá trị, mỗi nhánh gán một giá trị cố định.

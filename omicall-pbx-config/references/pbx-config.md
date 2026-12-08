@@ -14,7 +14,7 @@ Cấu hình → **Tổng đài**:
 | Số nội bộ | `/config/switchboard/internal-number/list` | máy lẻ của nhân viên |
 | Lời chào | `/config/switchboard/greeting/list` | file âm thanh (mục 2) |
 
-Cấu hình → Doanh nghiệp → **Cuộc gọi** (`/config/company/call/list`) ✔: ưu tiên gọi nội mạng, ưu tiên gọi ra theo quốc gia, **chặn cuộc gọi** đi/đến, **Mục đích cuộc gọi** (nhân viên chọn trước khi gọi; dùng cho tiêu chí AI — `omicall-ai-insight`), random đầu số gọi ra, hạn mức cuộc gọi, **Truy vấn mở rộng** (hệ thống gọi truy vấn khi nhân viên gọi, kết quả hiện ở cửa sổ cuộc gọi — cách đưa dữ liệu hệ thống ngoài lên màn hình gọi mà không cần OMIFlow; cấu hình chi tiết: Cần khảo sát).
+Cấu hình → Doanh nghiệp → **Cuộc gọi** (`/config/company/call/list`) ✔: ưu tiên gọi nội mạng, ưu tiên gọi ra theo quốc gia, **chặn cuộc gọi** đi/đến, **Mục đích cuộc gọi** (nhân viên chọn trước khi gọi; dùng cho tiêu chí AI — `omicall-ai-insight`), random đầu số gọi ra, hạn mức cuộc gọi, **Truy vấn mở rộng** (hệ thống gọi truy vấn khi nhân viên gọi, kết quả hiện ở cửa sổ cuộc gọi — cách đưa dữ liệu hệ thống ngoài lên màn hình gọi mà không cần OMIFlow; cấu hình: mục 9b).
 
 ## 2. Lời chào ✔ UI 10/2026
 - Bốn nguồn (tab): **Tải lên** (file ghi âm), **Robot đọc** (TTS), **AI Callbot**, **Khác**. Danh sách có thời lượng và phân loại.
@@ -32,7 +32,7 @@ Cấu hình → Doanh nghiệp → **Cuộc gọi** (`/config/company/call/list`
 ## 4. Kịch bản cuộc gọi (định tuyến gọi vào) ✔ UI 10/2026
 - Mỗi kịch bản = danh sách **Thành phần** kéo thả được. Quy tắc trên giao diện: **tối đa 3 tiêu chí, luôn đứng đầu**; sau đó là **lời chào** và **hành động chuyển tiếp**; không thêm được thành phần sau một hành động chuyển tiếp hoặc **hộp thư thoại** (thành phần cuối).
 - Hành động chuyển tiếp thấy được trên tenant khảo sát: chuyển tới Nhóm nội bộ (kịch bản mặc định) và **Chuyển tiếp đến kịch bản AI Callbot** (callbot nghe máy). Danh sách đầy đủ loại thành phần: Cần khảo sát (có thể giống bộ hành động của phím ở mục 5, chưa kiểm).
-- **Gắn lại callbot vào kịch bản trên giao diện** (✔ UI 11/2026; đường API `call_script/update` ở mục 7): chọn lại cùng tên callbot không được tính là thay đổi. Phải bấm x gỡ thành phần → Thêm thành phần → "Chuyển tiếp đến kịch bản AI Callbot" (tự lấy bản mới nhất) → Cập nhật → hộp "Xác nhận" hiện chậm khoảng 2 giây, đọc lại trước khi bấm, tránh bấm nhầm hộp "Mọi thay đổi có thể không được lưu". Xong chạy `check_callin.py`.
+- **Gắn lại callbot vào kịch bản trên giao diện** (✔ UI 11/2026; đường API `call_script/update` ở mục 7): chọn lại cùng tên callbot không được tính là thay đổi. Phải bấm x gỡ thành phần → Thêm thành phần → "Chuyển tiếp đến kịch bản AI Callbot" (tự lấy bản mới nhất) → Cập nhật → hộp "Xác nhận" hiện chậm khoảng 2 giây, đọc lại trước khi bấm, tránh bấm nhầm hộp "Mọi thay đổi có thể không được lưu". Xong chạy `../omicall-assistant/scripts/check_callin.py`.
 - **Giờ làm việc không nằm trong kịch bản** mà ở đầu số (mục 7: `working_days` chọn kịch bản theo ngày/khung giờ). Loại tiêu chí của kịch bản (khách VIP, người phụ trách…): Cần khảo sát. [MCP] `create_script` (đã bỏ ở bản 1.4.0) từng gợi ý `criteria_type` 2 = nhân viên phụ trách, 3 = khách gọi lại, 4 = khách gọi nhỡ — chưa đối chiếu.
 - Gắn vào đầu số: [API công khai] `POST /api/call_center/hotline/update` — **`call_script` là kịch bản gọi vào mặc định**; `extensions`/`group_ids` chỉ là **quyền dùng đầu số để gọi ra**, không định tuyến gọi vào; `allow_call_in`, `allow_call_out`, `access_type`. `/hotline/extension/update` gán đầu số cho từng máy lẻ theo chiều in/out.
 
@@ -57,7 +57,7 @@ Gotchas ✔:
 - Trong OMIFlow cùng năng lực này là nút Marketing `AUTOCALL` (`omicall-omiflow` `node-condition.md` 2.6).
 
 ## 7. Đọc hiện trạng — bằng API, không mở giao diện
-`python <thư mục skill>/scripts/config_survey.py --out <scratch>/tenant_context.json --domain <domain>` → khoá `pbx` (đầu số + giờ làm việc, kịch bản cuộc gọi, Tương tác phím, nhóm nội bộ/bên ngoài, lời chào). Công cụ tổng đài của MCP (`list_groups`, `list_ivr`, `list_scripts`, `list_audio`, `list_hotlines`, `list_eval_criteria`) **trả 404 trên tenant miền `.omicrm.com` (10/2026)** — không dùng. Public API (mục 3–6) cần **apiKey của doanh nghiệp**: bí mật, agent không tự lấy hay nhập.
+`python <thư mục skill>/scripts/config_survey.py --out <scratch>/tenant_context.json --domain <domain>` → khoá `pbx` (đầu số + giờ làm việc, kịch bản cuộc gọi, Tương tác phím, nhóm nội bộ/bên ngoài, lời chào). Công cụ tổng đài của MCP (`list_groups`, `list_ivr`, `list_scripts`, `list_audio`, `list_hotlines`, `list_eval_criteria`) 10/2026 từng trả 404 trên tenant miền `.omicrm.com`; từ MCP 1.4.0 đã chạy (`omi-mcp-tools.md` mục 2, ✔ 18/11/2026) — 404 thì đăng nhập lại MCP rồi thử, vẫn lỗi mới không dùng. Public API (mục 3–6) cần **apiKey của doanh nghiệp**: bí mật, agent không tự lấy hay nhập.
 
 ### API nội bộ của giao diện (token phiên, host `pbx-v1-stg.omicrm.com`, ✔ GET 10/2026)
 | Đối tượng | Đọc | Ghi (chỉ khi user đồng ý từng việc; dòng không ghi ✔ = mới thấy trong mã giao diện, chưa chạy) |
@@ -65,7 +65,7 @@ Gotchas ✔:
 | Đầu số | `GET public_number_of_tenant/list_active` → `payload.items[]` | `public_number_of_tenant/update/with_set_job_v2/<id>` (chưa chạy) |
 | Kịch bản cuộc gọi | `GET call_script/get?page=0&size=0` → `payload.items[]` (hoặc `POST call_script/getV2?page=&size=`) | `call_script/add` ✔ 11/2026 (mục 9); `call_script/update/<id>` ✔ 13/11 và 16/11/2026 (mục 9) |
 | Tương tác phím | `POST key_interactive_script/get/list` body `{}`; `GET key_interactive_script/get/id/<id>` | `key_interactive_script/add`, `…/update/<id>` ✔ 11/2026 (mục 9) |
-| Nhóm nội bộ | `POST internal_group/get/list`; `…/get/id/<id>` | `internal_group/add` ✔ 11/2026 (mục 9, bắt buộc ≥1 thành viên); `…/update/<id>` chưa chạy |
+| Nhóm nội bộ | `POST internal_group/get/list`; `…/get/id/<id>` | `internal_group/add` ✔ 11/2026 (mục 9, bắt buộc ≥1 thành viên); `…/update/<id>` ✔ (mục 9b: gửi cả object GET) |
 | Nhóm bên ngoài | `POST outer_group/get/list` | `outer_group/add` (chưa chạy) |
 | Lời chào | `POST greeting/get/list` | `greeting/add` ✔ 11/2026 (mục 2); `greeting/text_to_speech_v2` lỗi -9999 (đường cũ), không dùng |
 
@@ -89,7 +89,7 @@ Khuôn dữ liệu đáng nhớ:
 - Form giao diện: nhấn "+" thêm dòng phím; dòng đầu trống `ivr:""` là dòng mặc định. Lời chào (ba ô nhạc chờ) chỉ chọn từ danh sách Lời chào có sẵn; form Lời chào "Khác" chỉ có giọng tiếng Anh (Roger, Sarah…).
 - Nhóm nội bộ: `internal_group/add` bắt buộc ≥1 thành viên.
 - Kịch bản cuộc gọi (✔ API 11/2026): `POST pbx/call_script/add` body `{script_name, enable_criteria:false, criterias:[], scripts:[{order:0, action_type:"Ivr_menu", action_id:"<id Tương tác phím>"}]}` → trả `_id` và `extension` (số nội bộ đại diện); thành công `status_code` 9999. Gắn đầu số vẫn là bước riêng.
-- **Đổi Callbot cho đầu số** (✔ API 11/2026, user duyệt cổng gắn số): `POST pbx/call_script/update/<id kịch bản cuộc gọi>` body `{script_name, enable_criteria:false, criterias:[], scripts:[{order:0, action_type:"Callbot", action_id:"<id bản callbot mới nhất>", callbot_script_uuid:"<uuid>"}]}` → `status_code` 9999. Lưu bản GET cũ trước để chuyển lại; mỗi lần lưu/xuất bản callbot id đổi → cập nhật lại bước này rồi chạy `check_callin.py`.
+- **Đổi Callbot cho đầu số** (✔ API 11/2026, user duyệt cổng gắn số): `POST pbx/call_script/update/<id kịch bản cuộc gọi>` body `{script_name, enable_criteria:false, criterias:[], scripts:[{order:0, action_type:"Callbot", action_id:"<id bản callbot mới nhất>", callbot_script_uuid:"<uuid>"}]}` → `status_code` 9999. Lưu bản GET cũ trước để chuyển lại; mỗi lần lưu/xuất bản callbot id đổi → cập nhật lại bước này rồi chạy `../omicall-assistant/scripts/check_callin.py`.
 
 ## 9b. Truy vấn mở rộng: tra hệ thống ngoài theo SĐT gọi đến, hiện cho nhân viên (✔ dựng 16–17/11/2026; ✔ cuộc gọi vào thật: khung "Truy vấn mở rộng" hiện kết quả ngay lúc đổ chuông, API ngoài trả ~2,5 giây)
 - Giao diện: `/config/company/call/list` → "Truy vấn mở rộng" → Chỉnh sửa → Thêm mới; 4 kiểu: Liên kết, Văn bản, API, Website. Kiểu API: Tên → "Cách thức định nghĩa API" (bấm mũi tên mở ngăn: method, URL/cURL, body, headers; ngăn không có nút lưu, đóng X vẫn giữ) → "Khai báo biến liên kết" (+): tên biến, "Truy vấn từ Response" + khoá JSON (vd `tom_tat`) hoặc "Toàn bộ Response" → hiển thị Bảng/Tuỳ chỉnh → điều kiện kích hoạt (đầu số / nhân viên / nhóm, tuỳ chọn) → "Thêm mới".
@@ -99,4 +99,4 @@ Khuôn dữ liệu đáng nhớ:
 - Nhóm nội bộ: `POST pbx /internal_group/update/<id>` với cả object GET chạy được (vd đổi `ring_back_id` = lời chờ máy).
 
 ## 10. Còn phải khảo sát
-Danh sách loại **tiêu chí** (`criterias`) của kịch bản cuộc gọi và nhóm nội bộ (theo khách, theo người phụ trách), mã `weekday` của Chủ nhật, Nhóm bên ngoài, Hộp thư thoại (nghe ở đâu), cấu hình Truy vấn mở rộng, ghi âm. Khảo sát được mục nào thì ghi vào đây kèm ✔ và tháng.
+Danh sách loại **tiêu chí** (`criterias`) của kịch bản cuộc gọi và nhóm nội bộ (theo khách, theo người phụ trách), mã `weekday` của Chủ nhật, Nhóm bên ngoài, Hộp thư thoại (nghe ở đâu), ghi âm. Khảo sát được mục nào thì ghi vào đây kèm ✔ và tháng.

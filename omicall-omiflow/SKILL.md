@@ -1,13 +1,13 @@
 ---
 name: omicall-omiflow
 description: >-
-  [v1.30.1] Thiết kế, xây dựng và chỉnh sửa quy trình tự động OMIFlow của OMICall/OMICRM. Điều kiện bắt đầu: webhook API, cuộc gọi, phím bấm IVR, phiếu ghi, lịch, tệp Excel, đối tác, trạng thái khách hàng. Thành phần xử lý: điều kiện, trì hoãn, AI phân loại, gọi API ngoài, cập nhật khách hàng/phiếu ghi/cuộc gọi, cửa sổ tương tác cho nhân viên, SMS/ZNS, chạy hoặc liên kết Callbot/Chatbot. Đọc và lưu qua API campaign-v1. Cấu hình nền được giao cho omicall-crm-config, omicall-pbx-config và omicall-ai-insight.
+  [v1.30.2] Thiết kế, xây dựng và chỉnh sửa quy trình tự động OMIFlow của OMICall/OMICRM. Điều kiện bắt đầu: webhook API, cuộc gọi, phím bấm IVR, phiếu ghi, lịch, tệp Excel, đối tác, trạng thái khách hàng. Thành phần xử lý: điều kiện, trì hoãn, AI phân loại, gọi API ngoài, cập nhật khách hàng/phiếu ghi/cuộc gọi, cửa sổ tương tác cho nhân viên, SMS/ZNS, chạy hoặc liên kết Callbot/Chatbot. Đọc và lưu qua API campaign-v1. Cấu hình nền được giao cho omicall-crm-config, omicall-pbx-config và omicall-ai-insight.
 ---
 
 # OMICall OMIFlow — Builder Playbook (mọi tenant, mọi bài toán)
 
 ## Bước bắt buộc: cập nhật skill
-Chạy `python "<thư mục skill>/scripts/self_update.py"` trước mọi bước khác (script tự bỏ qua nếu đã kiểm trong 1 giờ). Câu đầu tiên: `Đang dùng omicall-omiflow v<phiên bản>` (dòng `SKILL_VERSION`; script lỗi thì dùng v1.30.1). Script báo **SKILL.md đã thay đổi** → đọc lại từ đĩa rồi làm tiếp. Không cập nhật được → báo lý do, làm tiếp bằng bản hiện có; không sửa, xoá hay commit trong thư mục skill.
+Chạy `python "<thư mục skill>/scripts/self_update.py"` trước mọi bước khác (script tự bỏ qua nếu đã kiểm trong 1 giờ). Câu đầu tiên: `Đang dùng omicall-omiflow v<phiên bản>` (dòng `SKILL_VERSION`; script lỗi thì dùng v1.30.2). Script báo **SKILL.md đã thay đổi** → đọc lại từ đĩa rồi làm tiếp. Không cập nhật được → báo lý do, làm tiếp bằng bản hiện có; không sửa, xoá hay commit trong thư mục skill.
 **Chế độ subagent / hỏi đáp**: là subagent hoặc chỉ hỏi tính năng → bỏ qua: bước này, hỏi domain, khảo sát (`parallel-brief.md`).
 **Bước nào phải làm trên giao diện**: theo `references/ui-recipes.md` (URL thẳng bằng id, chờ bằng `find`, bấm theo ref, kiểm bằng JS hoặc GET; ≤ 1 ảnh mỗi màn hình).
 
@@ -51,7 +51,7 @@ Mắt xích thuộc skill khác (xem `references/system-model.md`) thì không t
 ## Rules (BẮT BUỘC)
 1. **Suy luận từ bài toán**: chạy khung 8 câu hỏi ở `references/design-patterns.md` mục A, rồi chọn module. Mẫu đã chạy chỉ tham chiếu hình dạng.
 2. **Không bịa schema**: module có nhãn [verify JSON] dùng JSON trong catalog; module [enum] phải dựng thử 1 lần (hoặc Ctrl+C một nút cùng loại trên canvas để đọc định dạng clipboard) → GET lại để lấy schema → ghi bổ sung vào catalog.
-3. **An toàn dữ liệu khách**: chỉ đọc flow đang chạy. Sửa flow đang chạy → lưu nháp hoặc tạo flow mới, chỉ cập nhật bản đang chạy hay bật khi user đồng ý. Flow mới: giữ quy ước của user (**Hoạt động**, Không giới hạn lượt, không đặt khoảng hiệu lực — Gotchas "Mặc định mọi flow mới") nhưng **chỉ lưu nháp, chưa xuất bản** tới khi test xong và user duyệt; bản nháp có chạy sự kiện thật hay không: Cần xác nhận. Không xoá, không tắt flow của khách nếu không được yêu cầu. Kiểm tra quota flow ("Thêm mới N/M") và quota nút trước khi tạo.
+3. **An toàn dữ liệu khách**: chỉ đọc flow đang chạy. Sửa flow đang chạy → lưu nháp hoặc tạo flow mới, chỉ cập nhật bản đang chạy hay bật khi user đồng ý. Flow mới: giữ quy ước của user (**Hoạt động**, Không giới hạn lượt, không đặt khoảng hiệu lực — Gotchas "Mặc định mọi flow mới") nhưng **chỉ lưu nháp, chưa xuất bản** tới khi test xong và user duyệt; nháp không nhận webhook (✔ 12/2026). Không xoá, không tắt flow của khách nếu không được yêu cầu. Kiểm tra quota flow ("Thêm mới N/M") và quota nút trước khi tạo.
 4. **Không bịa dữ liệu nghiệp vụ**: URL API ngoài, danh mục phiếu, nhân viên nhận, đầu số… lấy từ tài liệu user hoặc từ tenant (GET); thiếu thì ghi "Cần xác nhận".
 5. **Verify mọi lần lưu**: GET lại và chạy checklist trong `references/api-reference.md` (tự động bằng `scripts/validate_flow.py --mode post`); test bằng cURL hoặc sự kiện thật, xem tab **Lịch sử**.
 6. **Bài học mới** (schema, module, gotcha): ghi theo mục *Bảo trì skill* trong `references/playbook.md`.
@@ -64,7 +64,7 @@ Mắt xích thuộc skill khác (xem `references/system-model.md`) thì không t
 - Biến không tồn tại luôn rỗng; API ngoài có thể rỗng → luôn có nhánh mặc định.
 - Giao diện mặc định 2 lượt, hạn +7 ngày (ngược quy ước, X11): hết lượt thì trigger im lặng.
 - Webhook Tương tác phím lưu được khi user đã Xuất bản flow đích; id/URL: `references/api-reference.md` mục Ba loại id.
-- "Cập nhật" ở editor chỉ lưu nháp; Xuất bản, bật/tắt do user quyết; xoá flow (vĩnh viễn, kèm lịch sử) để user tự làm.
+- "Cập nhật" ở editor chỉ lưu nháp; Xuất bản, bật/tắt do user quyết; xoá flow (vĩnh viễn): chỉ khi user duyệt rõ đúng flow đó.
 - Header API key: agent chỉ khai tên header; user tự dán key.
 - Ghi dữ liệu trước, gửi tin sau: phiếu/khách đặt **trước** nút gửi Zalo, ZNS, SMS; lỗi gửi có thể đứt chuỗi (chưa kiểm chứng).
 - Nhánh "BOT chủ động kết thúc" (AI Chatbot) cũng chạy khi khách im lặng 180 giây → không đặt chuyển nhân viên / tin "ngoài giờ" ở đây; dùng flow phụ thuộc gọi từ bot.

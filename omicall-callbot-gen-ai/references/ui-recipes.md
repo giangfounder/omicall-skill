@@ -53,7 +53,7 @@ Thông báo đỏ biến mất nhanh: cài MutationObserver trước thao tác (
 | Biểu mẫu | `/flow/form`, `/flow/form/edit/<id>` | — |
 | Callbot (sửa) | `/ai/callbot/script/update/<id>` | `script_outline.py --list` hoặc `tenant_survey.py` (`callbot_scripts`) |
 | Phiên gọi Callbot | `/ai/callbot/callbot-campaign/create` | — |
-| Chatbot (sửa) | `/ai/bot/edit/<id>` | URL user đưa (chưa có lệnh liệt kê bot) |
+| Chatbot (sửa) | `/ai/bot/edit/<id>` | MCP `list_omibots` (CX Hub `list_ai_bots`) hoặc URL user đưa |
 | Thuộc tính Khách hàng / Phiếu ghi | `/config/attribute/customer/<tab>`, `/config/attribute/ticket/attribute` | `tenant_survey.py` |
 | Bộ trạng thái khách | `/config/attribute/customer/status` | `tenant_survey.py` |
 | Tương tác phím | `/config/switchboard/key-interaction/list` | `config_survey.py` |

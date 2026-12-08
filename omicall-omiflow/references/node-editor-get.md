@@ -20,9 +20,9 @@ Cách học nhanh: dựng **một** flow mẫu trên editor (mỗi loại nút m
   "agent_option":{"assignee":true,"related":false,"system":false,"customer":false,"anonymous":false,"agent_ids":[],"agent_groups":[],"internal_groups":[],"agent_emails":[]},
   "time_range":{"value":"718","unit":"minute"},"sources":["note","call"]}]}
 ```
-`sources`: `note`, `call`, `change_status` (bản editor ghi `call_interactive` thay cho `call`). `assignee:true` = nhân viên phụ trách khách. Cửa sổ tính lùi từ lúc nút chạy: để cửa sổ ngắn hơn trì hoãn 1–2 phút để log ghi lúc vào trạng thái không bị tính.
+`sources`: `note`, `call`, `change_status` (bản editor ghi `call_interactive` thay cho `call`). `assignee:true` = nhân viên phụ trách khách. Cửa sổ tính lùi từ lúc nút chạy: độ dài cửa sổ theo quy tắc gốc ở `ui-build-and-test.md` mục SLA (ngắn hơn khoảng chờ cộng dồn 1 phút).
 
-**Delay** (nút `DELAY`): `actions:[{"id":"<id>","type":"DELAY","data":{"type":"after","value_string":"12","unit":"hour","use_time_slot":false,"days_in_week":null}}]`, `unit`: `minute|hour|day`.
+**Delay** (nút `DELAY`): `actions:[{"id":"<id>","type":"DELAY","data":{"type":"after","value_string":"12","unit":"hour","use_time_slot":false,"days_in_week":null}}]`, `unit`: `second|minute|hour|day`.
 
 **Hành động khách hàng** (nút `ACTION`, runtime) [verify JSON — runtime; bản editor một phần]:
 - `ADD_CONTACT` `{phone,email,full_name,country_code:"+84"}` (UI "Thêm khách hàng" tách thành 2 hành động) + `ASSIGN_SALE_ALLOCATION` `{ids:["<allocId>"],assign_priority:{agent_of_call:false,agent_join_conv:false},assign_criteria:{use_criteria:false,re_assign_when_match_previous:false,match_all:false,criteria:[]}}`.

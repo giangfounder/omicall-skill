@@ -243,7 +243,8 @@ class DocsTest(unittest.TestCase):
     def test_split_catalog_loses_no_line(self):
         old = [l for l in read_path(CATALOG_BEFORE_SPLIT).split('\n') if l.strip() and l.strip() != '---']
         new = set(catalog().split('\n'))
-        upgraded = ('| `AI_ANALYZE` |',)  # dòng được nâng từ [enum] lên [verify JSON] sau khi tách
+        upgraded = ('| `AI_ANALYZE` |',  # dòng được nâng từ [enum] lên [verify JSON] sau khi tách
+                    '`sources`: `note`', '**Delay** (nút `DELAY`)')  # sửa mâu thuẫn 12/2026 (SLA, đơn vị giây)
         lost = [l for l in old if l not in new and not l.startswith(upgraded)]
         self.assertEqual(lost, [], 'dòng bị mất khi tách node-catalog: %r' % lost[:3])
         # chỉ cấm mất dấu kiểm chứng khi tách; bài học mới được phép thêm ✔

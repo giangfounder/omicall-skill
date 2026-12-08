@@ -1,4 +1,4 @@
-"""Kiểm payload / bản GET kịch bản Callbot NORMAL theo checklist api-reference.md §6 (C1..C7) — chỉ đọc, không sửa.
+"""Kiểm payload / bản GET kịch bản Callbot NORMAL theo checklist api-reference.md §6 (C1..C8) — chỉ đọc, không sửa.
 
   python verify_callflow.py <saved.json> [--sent payload.json] [--context tenant_context.json] [--mode pre|post]
                             [--base <bản GET dùng làm gốc>.json | --base-version N]
@@ -13,7 +13,7 @@ khối cũ `callbot_kb` (intents, entities/entity_types, training_status) vẫn 
 Mỗi dòng: `PASS|FAIL|WARN <mã> <mô tả> [json path]`; dòng cuối `RESULT PASS|FAIL`.
 Exit 0 khi không có FAIL (WARN vẫn qua); 1 khi có FAIL, kể cả file mở được nhưng không phải JSON hợp lệ hoặc không
 phải object; 2 khi sai cách gọi (tham số sai) hoặc không mở được file (không tồn tại, không có quyền).
-Mã C1..C7 trùng số mục checklist api-reference.md §6; X<n> là mục bổ sung.
+Mã C1..C8 trùng số mục checklist api-reference.md §6; X<n> là mục bổ sung.
 Không gọi mạng. Mục không tự kiểm được (huấn luyện SUCCESS khi context không có) in WARN để người soát.
 """
 import argparse
@@ -382,7 +382,7 @@ def check(doc, sent=None, ctx=None, mode="pre", base_version=None):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="Kiểm kịch bản Callbot NORMAL theo checklist C1..C7 (chỉ đọc).")
+    ap = argparse.ArgumentParser(description="Kiểm kịch bản Callbot NORMAL theo checklist C1..C8 (chỉ đọc).")
     ap.add_argument("saved")
     ap.add_argument("--sent")
     ap.add_argument("--context")

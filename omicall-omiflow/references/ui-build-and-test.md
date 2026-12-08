@@ -146,7 +146,7 @@ Mục duy nhất về kéo/nối cạnh; nơi khác trỏ về đây.
 
 ### Trước mỗi lần test
 - Mở flow từ danh sách, đọc **Phiên bản** và cấu hình hiện tại: flow có thể đã bị người hoặc phiên khác sửa (đổi trì hoãn, giới hạn…).
-- Dữ liệu test dùng tên dễ nhận ("Test …") và SĐT user cung cấp. Xoá dữ liệu test là việc của user (agent không xoá vĩnh viễn).
+- Dữ liệu test dùng tên dễ nhận ("Test …") và SĐT user cung cấp. Xoá dữ liệu test: agent chỉ xoá khi user duyệt rõ từng bản ghi (`playbook.md` Bước 4).
 
 ### Đọc kết quả
 - Tab **Lịch sử** của flow: mỗi lượt một dòng (Credit, ngày tạo, phiên bản, điều kiện bắt đầu, đối tượng liên quan, trạng thái *Hoàn thành* / *Đang trì hoãn* + giờ chạy tiếp, thời lượng) — xem nhanh bằng đọc chữ trang, không cần chụp. Bấm vào ô ngày tạo để mở **hành trình**: từng nút có giờ chạy, số lần, mỗi hành động một chấm xanh/đỏ. Rê chuột lên chấm đỏ để xem mã lỗi, hoặc đọc phần tử tooltip bằng JS. Khi tab Lịch sử bị tooltip che, bấm bằng JS vào phần tử có text "Lịch sử".

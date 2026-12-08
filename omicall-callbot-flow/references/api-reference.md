@@ -108,3 +108,4 @@ Tự động: `scripts/verify_callflow.py <bản GET>.json --sent payload.json -
 5. **C5** TRANSFER có `ids` nhân viên khác rỗng; `transfer_collected_info:true`.
 6. **C6** Biến `{{...}}` khai báo ở node và top-level; không còn "anh/chị" trong lời (dùng `{{gender1_ai}}`).
 7. **C7** `connections` khớp `next_nodes`; `version` tăng, `is_newest_version:true`.
+8. **C8** (chỉ WARN) lời thoại cho giọng đọc: không ký hiệu, không chữ số, câu không quá dài.

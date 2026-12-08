@@ -1,13 +1,13 @@
 ---
 name: omicall-callbot-gen-ai
 description: >-
-  [v1.25.2] Xây dựng và chỉnh sửa kịch bản Callbot Gen AI (SmartAgent, loại AI_AGENT) của OMICall/OMICRM: ý định, thu thập thông tin, phân loại, gọi API, truy xuất tri thức (RAG), chuyển máy và lời nhắc hệ thống cho tổng đài viên AI. Xây dựng từ tài liệu nghiệp vụ hoặc PDF; chỉnh sửa tại …/ai/callbot/script/update/{scriptId}; lưu qua chatbot-gateway và kiểm thử.
+  [v1.25.3] Xây dựng và chỉnh sửa kịch bản Callbot Gen AI (SmartAgent, loại AI_AGENT) của OMICall/OMICRM: ý định, thu thập thông tin, phân loại, gọi API, truy xuất tri thức (RAG), chuyển máy và lời nhắc hệ thống cho tổng đài viên AI. Xây dựng từ tài liệu nghiệp vụ hoặc PDF; chỉnh sửa tại …/ai/callbot/script/update/{scriptId}; lưu qua chatbot-gateway và kiểm thử.
 ---
 
 # OMiCALL Callbot Gen AI — Generic Builder Playbook (all tenants / all scripts)
 
 ## Bước bắt buộc: cập nhật skill
-Chạy `python "<thư mục skill>/scripts/self_update.py"` trước mọi bước khác (script tự bỏ qua nếu đã kiểm trong 1 giờ). Câu đầu tiên: `Đang dùng omicall-callbot-gen-ai v<phiên bản>` (dòng `SKILL_VERSION`; script lỗi thì dùng v1.25.2). Script báo **SKILL.md đã thay đổi** → đọc lại từ đĩa rồi làm tiếp. Không cập nhật được → báo lý do, làm tiếp bằng bản hiện có; không sửa, xoá hay commit trong thư mục skill.
+Chạy `python "<thư mục skill>/scripts/self_update.py"` trước mọi bước khác (script tự bỏ qua nếu đã kiểm trong 1 giờ). Câu đầu tiên: `Đang dùng omicall-callbot-gen-ai v<phiên bản>` (dòng `SKILL_VERSION`; script lỗi thì dùng v1.25.3). Script báo **SKILL.md đã thay đổi** → đọc lại từ đĩa rồi làm tiếp. Không cập nhật được → báo lý do, làm tiếp bằng bản hiện có; không sửa, xoá hay commit trong thư mục skill.
 **Chế độ subagent / hỏi đáp**: là subagent hoặc chỉ hỏi tính năng → bỏ qua: bước này, hỏi domain, khảo sát (`parallel-brief.md`).
 **Bước nào phải làm trên giao diện**: theo `references/ui-recipes.md` (URL thẳng bằng id, chờ bằng `find`, bấm theo ref, kiểm bằng JS hoặc GET; ≤ 1 ảnh mỗi màn hình).
 
@@ -23,7 +23,7 @@ Chạy script bằng đường dẫn tuyệt đối `python "<thư mục skill>/
 - **B2** `extract_text.py <tài liệu> --out <scratch>/source.txt`.
 - **B3** Thiết kế theo Bước 1–3 (song song/tuần tự: `references/parallel.md`); chỗ thiếu ghi "Cần xác nhận", không dừng hỏi. Tra `references/node-status.json` (nguồn trạng thái duy nhất): `status` verified → API, unverified → chỉ nhân bản từ GET baseline, enum/ui_only → UI hoặc "Cần xác nhận"; `builder` khong → ghép tay theo mục nguồn/`template`.
 - **B4** Baseline `script_outline.py --list`, rồi `--id <id> --save` (file lưu chỉ che giá trị bí mật) → dùng file đó làm `--base`: `build_smartagent.py spec.json --base <file đã lưu> --new|--update` (spec theo `references/spec-smartagent.example.json`). Base còn `***` (script có header bí mật) thì builder dừng exit 2: phần đó sửa trên giao diện, ghi "Cần xác nhận".
-- **B5** `validate_smartagent.py payload.json --mode pre` → phải `RESULT PASS` (mã C1–C11, X1–X14 = checklist api-reference).
+- **B5** `validate_smartagent.py payload.json --mode pre` → phải `RESULT PASS` (mã C1–C11, X1–X18 = checklist api-reference).
 - **B6** `omi_save.py callbot payload.json --domain <domain> --new`; sửa script đang chạy: `--update --confirm-update`. Lệnh tự GET lại, validate post. Rồi `goto.py <id mới>`.
 - **B7** Giao theo khuôn ở playbook Bước 6. Gọi thử (`references/webcall-test.md`), xuất bản, gắn hotline chỉ khi user đồng ý.
 
@@ -35,7 +35,7 @@ Không bao giờ: bấm **Xuất bản** hay ghi đè script đang chạy khi us
 | Chi tiết từng bước: Input contract, Workflow (Bước 0–6), Gotchas, *Kết thúc và chuyển cuộc gọi* (mọi quy tắc END_CALL), bẫy *Lưu qua giao diện và tab editor cũ*, Bảo trì skill. Định vị: `grep -n "^#" references/playbook.md` | `references/playbook.md` |
 | Đăng nhập (một cách: form `omi_login.py setup --ui`), cách trao đổi, mẫu câu | `references/conversation.md` mục 1–6 |
 | MCP, công cụ cho từng bước, file phiên | `references/omi-mcp.md` |
-| Schema node, intent, cạnh và id cạnh, chuyển máy (nhân viên, nhóm), checklist C1–C11/X1–X14 | `references/api-reference.md` |
+| Schema node, intent, cạnh và id cạnh, chuyển máy (nhân viên, nhóm), checklist C1–C11/X1–X18 | `references/api-reference.md` |
 | Loại node nào đã kiểm chứng, builder sinh được không (nguồn trạng thái duy nhất) | `references/node-status.json` |
 | Mẫu node đã làm sạch (chuyển máy nhóm nội bộ) | `references/templates/TRANSFER_CALL_Ring_group.json` |
 | Spec cho `build_smartagent.py` | `references/spec-smartagent.example.json` |

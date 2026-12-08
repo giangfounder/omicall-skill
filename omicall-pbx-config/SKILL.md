@@ -1,13 +1,13 @@
 ---
 name: omicall-pbx-config
 description: >-
-  [v1.13.1] Cấu hình tổng đài OMICall/OMICRM: đầu số, máy lẻ, nhóm nội bộ (nhóm nhận cuộc gọi), lời chào (chuyển văn bản thành giọng nói hoặc tệp ghi âm), Tương tác phím (IVR: phím → nhóm, webhook sang OMIFlow), kịch bản tổng đài cho cuộc gọi vào và gắn kịch bản vào hotline. Là skill con của omicall-omiflow, có thể sử dụng độc lập.
+  [v1.13.2] Cấu hình tổng đài OMICall/OMICRM: đầu số, máy lẻ, nhóm nội bộ (nhóm nhận cuộc gọi), lời chào (chuyển văn bản thành giọng nói hoặc tệp ghi âm), Tương tác phím (IVR: phím → nhóm, webhook sang OMIFlow), kịch bản tổng đài cho cuộc gọi vào và gắn kịch bản vào hotline. Là skill con của omicall-omiflow, có thể sử dụng độc lập.
 ---
 
 # OMICall PBX Config — Tổng đài, lời chào, tương tác phím (mọi tenant)
 
 ## Bước bắt buộc: cập nhật skill
-Chạy `python "<thư mục skill>/scripts/self_update.py"` trước mọi bước khác (script tự bỏ qua nếu đã kiểm trong 1 giờ). Câu đầu tiên: `Đang dùng omicall-pbx-config v<phiên bản>` (dòng `SKILL_VERSION`; script lỗi thì dùng v1.13.1). Script báo **SKILL.md đã thay đổi** → đọc lại từ đĩa rồi làm tiếp. Không cập nhật được → báo lý do, làm tiếp bằng bản hiện có; không sửa, xoá hay commit trong thư mục skill.
+Chạy `python "<thư mục skill>/scripts/self_update.py"` trước mọi bước khác (script tự bỏ qua nếu đã kiểm trong 1 giờ). Câu đầu tiên: `Đang dùng omicall-pbx-config v<phiên bản>` (dòng `SKILL_VERSION`; script lỗi thì dùng v1.13.2). Script báo **SKILL.md đã thay đổi** → đọc lại từ đĩa rồi làm tiếp. Không cập nhật được → báo lý do, làm tiếp bằng bản hiện có; không sửa, xoá hay commit trong thư mục skill.
 **Chế độ subagent / hỏi đáp**: là subagent hoặc chỉ hỏi tính năng → bỏ qua: bước này, hỏi domain, khảo sát (`parallel-brief.md`).
 **Bước nào phải làm trên giao diện**: theo `references/ui-recipes.md` (URL thẳng bằng id, chờ bằng `find`, bấm theo ref, kiểm bằng JS hoặc GET; ≤ 1 ảnh mỗi màn hình).
 
@@ -61,7 +61,7 @@ Mắt xích thuộc skill khác (xem `references/system-model.md`) thì không t
 - `omicall-callbot-gen-ai`, `omicall-callbot-flow`: kịch bản callbot gắn vào hotline cũng qua `update_hotline`; nhóm nội bộ ở đây là đích chuyển máy.
 
 ## Tài liệu tham khảo
-- `references/pbx-config.md` — bản đồ 7 màn hình tổng đài và Cấu hình cuộc gọi doanh nghiệp, lời chào, nhóm nội bộ (chiến lược, hàng đợi), kịch bản cuộc gọi (quy tắc thành phần, gắn hotline), Tương tác phím (form, 6 loại hành động, webhook, API), Autocall dùng lại khối tổng đài, cách đọc hiện trạng khi MCP 404, việc còn phải khảo sát.
+- `references/pbx-config.md` — bản đồ 7 màn hình tổng đài và Cấu hình cuộc gọi doanh nghiệp, lời chào, nhóm nội bộ (chiến lược, hàng đợi), kịch bản cuộc gọi (quy tắc thành phần, gắn hotline), Tương tác phím (form, 6 loại hành động, webhook, API), Autocall dùng lại khối tổng đài, cách đọc hiện trạng khi MCP lỗi, việc còn phải khảo sát.
 - `references/omi-mcp.md` — MCP OMI: đăng nhập; `references/omi-mcp-tools.md` — danh mục công cụ Tổng đài.
 - `scripts/omi_preflight.py`, `scripts/omi_login.py`, `scripts/omi_session.py`, `scripts/omi_api.py`, `scripts/tenant_survey.py` — script dùng chung.
 

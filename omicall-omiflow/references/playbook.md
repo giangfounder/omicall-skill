@@ -62,7 +62,7 @@ Khung 8 câu (design-patterns mục A): sự kiện kích hoạt · đối tư�
   - flow cập nhật khách → `get_contact_by_phone`;
   - trigger cuộc gọi hoặc phím IVR → `click_to_call` (khi user đồng ý gọi số thật) rồi `search_calls` lấy `transaction_id`.
 
-  Dọn dữ liệu test (`delete_ticket`, `delete_contact`) chỉ khi user đồng ý.
+  Dọn dữ liệu test (`delete_ticket`, `delete_contact`): agent chỉ xoá khi user duyệt rõ từng bản ghi.
 - Giao: editor URL `https://{domain}.omicrm.io/flow/edit/{id}?lng=vi`, sơ đồ luồng, bảng biến, cURL test, các điểm "Cần xác nhận".
 
 ## Danh mục module (tóm tắt; mục lục `references/node-catalog.md`, JSON `references/node-*.md`)
@@ -96,7 +96,7 @@ Khung 8 câu (design-patterns mục A): sự kiện kích hoạt · đối tư�
 - **Chạy thật (✔ 12/2026)**:
   - Flow **nháp không nhận webhook** (trả `not_found_campaign`) → phải xuất bản mới thử được.
   - `ASSIGN_FILTER_CONTACT` trên bộ trạng thái **2 cấp** mà không có `second_level_index` thì bị **bỏ qua im lặng** (trạng thái không đổi) → mỗi nhánh gán đủ cấp 2.
-  - Credit mỗi lượt = `default_credit` × số nút đã đi qua (`log/search` `credit_counts[]`) → đọc tổng credit biết lượt dừng ở nút nào.
+  - Credit mỗi lượt = tổng giá các nút đã chạy (`log/search` `credit_counts[]`; giá theo `credit_pricing`: `default_credit` + `prices[]`, nút Marketing nhân số người nhận — `concepts.md` mục 6a) → đọc tổng credit biết lượt dừng ở nút nào.
   - **Lưu nháp qua API khi user đang mở editor flow đó**: user bấm Xuất bản thì editor đẩy bản CŨ trong trình duyệt, đè mất bản API → sau mỗi lần `save_draft_v2` nhắc user tải lại trang editor (F5) trước khi Xuất bản; sau xuất bản GET kiểm đúng nút vừa sửa rồi mới thử.
 - **Tra API ngoài có thể rỗng**: luôn có nhánh `CONDITION != ""` và giá trị mặc định (`COLLECT_INFO` "Khách hàng mới") để tên phiếu, popup không bị trống.
 - **AI phân loại**: prompt bắt trả DUY NHẤT một mã; điều kiện so đúng mã, không khoảng trắng thừa; luôn có nhánh mặc định cho mã lạ.
@@ -129,7 +129,7 @@ Khung 8 câu (design-patterns mục A): sự kiện kích hoạt · đối tư�
 - **Bot ↔ flow**: flow phụ thuộc gọi từ bot (`START_OTHER_CAMPAIGN`) không nhận biến hội thoại; cần truyền dữ liệu thì cho bot gọi flow `WEB_HOOK` qua hành động API với body chứa biến. Log flow webhook "2 lượt cùng giây" = bước CONDITION + ACTION của một lượt.
 - **Cấu hình phân bổ**: đổi "Hình thức" của cấu hình đang gắn là đổi cho mọi flow dùng nó → skill con `omicall-crm-config` (`omicall-crm-config/references/crm-config.md` mục *Cấu hình phân bổ*).
 - **Biểu mẫu công khai chặn gửi liên tiếp từ cùng trình duyệt** (lần thứ 3 bị từ chối im lặng, trang chỉ tải lại) → test nhiều lead thì xoá dữ liệu trình duyệt của trang form hoặc dùng cửa sổ khác.
-- **Bật/tắt flow**: biểu tượng cạnh tên flow → "Thông tin Flow" → Hoạt động / Ngưng hoạt động → Cập nhật (`is_pause`). Xoá flow là xoá vĩnh viễn kèm lịch sử chạy → để user tự xoá.
+- **Bật/tắt flow**: biểu tượng cạnh tên flow → "Thông tin Flow" → Hoạt động / Ngưng hoạt động → Cập nhật (`is_pause`). Xoá flow là xoá vĩnh viễn kèm lịch sử chạy → agent chỉ xoá khi user duyệt rõ cho đúng flow/bản ghi đó (`api-reference.md` mục Xoá flow).
 - **Dựng hoặc test bằng giao diện**: đọc `references/ui-build-and-test.md` trước (mục 3 ngăn cấu hình, mục 8 kiểm thử, mục 9 mẹo browser pane) — ô nhập nối thêm, biểu mẫu phải xuất bản, mã biến form, nút kế tiếp, id flow sau khi user xuất bản, test trì hoãn, flow bị người khác sửa, browser pane chậm hoặc không bắt XHR.
 - **AI điền CRM sau cuộc gọi**: bóc trường bằng nút LLM từ `{{ca_ai_assistant}}`; thuộc tính khách kiểu danh sách không nhận biến → rẽ nhánh theo giá trị, mỗi trường danh sách một flow; mỗi nút Hành động chỉ một Biến liên kết tuỳ chỉnh; biến chỉ hiện sau Lưu (Điều kiện cần tải lại trang); gõ sau khi bấm ô phải chờ ~1s. Chi tiết `references/ui-build-and-test.md` mục 4 *AI điền CRM sau cuộc gọi*; sửa hướng dẫn AI Assistant: skill con `omicall-ai-insight`.
 - **Bảng "N biến liên kết có vấn đề" có thể báo nhầm**: mã biến của Cửa sổ tương tác (các trường form) vẫn bị liệt kê "Không xác định". Trước khi xoá phải đối chiếu danh sách "Cửa sổ tương tác" ở bộ chọn biến; mã thật sự mất định nghĩa thường do copy nút từ flow khác. Bảng không dẫn tới nút chứa mã → cách tìm ở `ui-build-and-test.md` mục 7 *Gỡ lỗi biến liên kết*.

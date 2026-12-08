@@ -74,7 +74,7 @@ Cấu hình → AI → **Chat Insights** (`/config/ai/natural-language-analysis/
 
 ## 5. Đánh giá thủ công và API
 - Cấu hình → Doanh nghiệp → **Đánh giá** (`/config/company/evaluation/list`): Cần khảo sát.
-- [MCP] `list_eval_criteria`, `evaluate_call(transaction_id, values[{criteria_id, point 1–10}], comment)` (tham số theo bản 1.4.0), `get_ticket_eval_criteria`, `create_ticket_evaluation` — **`list_eval_criteria` trả 404 trên tenant miền `.omicrm.com` (10/2026)**. Ghi điểm là dữ liệu thật → chỉ khi user đồng ý.
+- [MCP] `list_eval_criteria`, `evaluate_call(transaction_id, values[{criteria_id, point 1–10}], comment)` (tham số theo bản 1.4.0), `get_ticket_eval_criteria`, `create_ticket_evaluation` — `list_eval_criteria` 10/2026 từng trả 404 trên tenant miền `.omicrm.com`; MCP 1.4.0 đã chạy nhóm công cụ này (`omi-mcp-tools.md` mục 2) — Cần xác nhận riêng cho công cụ này. Ghi điểm là dữ liệu thật → chỉ khi user đồng ý.
 - [API công khai] Voice Insights và Speech-to-Text chạy bất đồng bộ: đăng ký webhook `POST /api/ai/register_webhook_ai` (header apiKey, body `url`) → gửi file multipart (`file` .wav/.mp3/.m4a + `tracking_id`) tới `/api/ai/call_analyze` hoặc `/api/ai/speech_to_text` → kết quả đẩy về webhook, khớp bằng `tracking_id`; Voice Insights trả `criteria_classification_result` và `quality_evaluation_result` (STAFF/CUSTOMER). Dùng khi khách muốn phân tích file ghi âm từ hệ thống khác. Nguồn: https://api.omicall.com/omicall-api/ai-api/voice-insights-api , https://api.omicall.com/omicall-api/ai-api/speech-to-text-api
 - [MCP] bản 1.4.0 đã bỏ `register_stt_webhook`: đăng ký webhook STT bằng API công khai ở dòng trên (chỉ HTTPS). apiKey và URL đích do user cung cấp; agent không tự lấy key.
 

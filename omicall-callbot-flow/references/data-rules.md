@@ -9,7 +9,7 @@
 - **Ít mà gọn tốt hơn nhiều mà trùng khung** (✔ đo 12/2026, chấm 10.000 câu thử): bộ gọn ~13.000 câu (mỗi khung câu giữ 1 câu + ~1.500 câu phương ngữ) đạt 90,3%, huấn luyện 19 phút; bộ ~24.000 câu nhiều câu cùng khung chỉ 82,3%, huấn luyện 61 phút. Đường cong học bão hoà sau ~8.000–12.000 câu. "Khung câu" = câu sau khi bỏ từ đệm, xưng hô, giá trị số; cùng ý định + cùng bộ thực thể.
 - **Cân bằng lớp**: ý định nhiều câu nhất ≤ 2,5 lần ý định ít nhất; thực thể tương tự. Lệch 3–7 lần gây lỗi thật: "ô kê em" bị nhận thành Tên, câu báo đã trả không ra thực thể, câu hỏi bị nhận là từ chối.
 - **Cấp thêm câu theo lỗi**: sau mỗi lần chấm bộ thử (mục 8), nhóm (ý định, thực thể) nào sai nhiều thì thêm câu cho nhóm đó, vẫn giữ trần tỉ lệ ở trên. Nhóm không thực thể cần nhiều cách nói hơn nên nền cao hơn.
-- **Gom vào một file, đẩy một lần** (mỗi lần nhập = huấn luyện lại toàn bộ 10–20 phút). Lần bổ sung sau: lọc trùng với mọi file đã đẩy (`--existing`).
+- **Gom vào một file, đẩy một lần** (mỗi lần nhập = huấn luyện lại toàn bộ; thời gian đo: `api-reference.md` mục "Theo dõi sau khi nạp"). Lần bổ sung sau: lọc trùng với mọi file đã đẩy (`--existing`).
 
 ## 2. Mẫu Excel hệ thống
 File mẫu: `POST callbot/training/download_excel_template` → `https://cdn.omicrm.com/callbot/Import_training_data_template.xlsx` (tải công khai). Giữ nguyên file mẫu (sheet đầu, tiêu đề 2 dòng gộp ô), điền từ dòng 3:

@@ -185,7 +185,7 @@ UI: Ngữ cảnh bắt đầu → **File đào tạo**. Editor KHÔNG tải file
 ```
 
 ## Validation checklist (sau mỗi save — GET /callbot/script/get/{new_id})
-Tự động: `validate_smartagent.py <GET.json> --mode post --sent payload.json` (trước khi lưu: `--mode pre`). Mã C1..C11 dưới đây khớp output validator; mục bổ sung X1..X15 ghi ở đầu script (X15: `actionType` của TRANSFER_CALL khớp bản editor và loại id; builder chỉ chép nút mẫu Extension). Assert TẤT CẢ (phần validator không tự kiểm được ghi rõ ở từng mục, agent tự kiểm tay):
+Tự động: `validate_smartagent.py <GET.json> --mode post --sent payload.json` (trước khi lưu: `--mode pre`). Mã C1..C11 dưới đây khớp output validator; mục bổ sung X1..X18 ghi ở đầu script (X12, X14 do builder in ra) (X15: `actionType` của TRANSFER_CALL khớp bản editor và loại id; builder chỉ chép nút mẫu Extension). Assert TẤT CẢ (phần validator không tự kiểm được ghi rõ ở từng mục, agent tự kiểm tay):
 1. **C1** `nodes` BEGIN `ai_analyze.conditions` ≥5 `CUSTOM_INTENT` (quy ước, validator chỉ WARN), mỗi `data[].type=="OMI_BOT_INTENT"`.
 2. **C2** `org_nodes` BEGIN `data.conditions` cùng intent ids như `nodes`, cùng thứ tự, 2 system CUỐI.
 3. **C3** Mỗi org intent `data[]` có `isCustomComp==true` && `targetType=="OMI_BOT_INTENT"` (không → editor trống).

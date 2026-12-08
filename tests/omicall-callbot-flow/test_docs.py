@@ -63,7 +63,7 @@ class TestDocs(unittest.TestCase):
                 self.assertNotIn("omicall-callbot-gen-ai", ln)
         checklist = api.split("## 6.")[1]
         codes = re.findall(r"\*\*(C\d)\*\*", checklist)
-        self.assertEqual(codes, [f"C{i}" for i in range(1, 8)])
+        self.assertEqual(codes, [f"C{i}" for i in range(1, 9)])  # C8: lời thoại cho giọng đọc (WARN)
         ver = read(SKILL / "scripts" / "verify_callflow.py")
         for c in codes:
             self.assertIn(f'"{c}"', ver)

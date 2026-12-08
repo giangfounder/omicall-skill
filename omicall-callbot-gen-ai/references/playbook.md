@@ -59,7 +59,7 @@ Từ phân tích trên, **bạn tự đặt tên intent, viết câu khách nói
 Soạn System Prompt (`instruction`) **từ nghiệp vụ hiện tại**, bám cấu trúc sau (điền nội dung bạn tự tư duy, không chép nguyên):
 1. **Vai trò** — bot là ai, công ty, mục tiêu cuộc gọi (ưu tiên: phân loại → tư vấn/thu thập → bàn giao).
 2. **Luồng cuộc gọi** — viết lại state machine: khách nói gì → bot phải làm gì → chuyển hướng nào (diễn giải tự nhiên để LLM theo).
-3. **Quy tắc đối thoại** — mỗi lượt 1–3 câu, hỏi 1 ý/lần, lịch sự xưng hô Anh/Chị, khách bận/cúp/không phản hồi/khách khó chịu → cách xử lý.
+3. **Quy tắc đối thoại** — mỗi lượt 1–3 câu, hỏi tối đa 2 ý/lượt, không hỏi lại ý khách đã kể (`optimize-existing.md`, call log 11/2026), lịch sự xưng hô Anh/Chị, khách bận/cúp/không phản hồi/khách khó chịu → cách xử lý.
 4. **Guardrails** — chỉ dùng dữ liệu trong RAG/kịch bản; không bịa giá/ưu đãi; không hỏi dữ liệu nhạy cảm (CCCD/OTP/ngân hàng); tôn trọng từ chối; khi khách đồng ý → chuyển NV.
 5. **BIẾN DỮ LIỆU** — mã + tên từng biến + khi nào thu (khớp `collect_variables`).
 6. **Quy tắc đầu ra cho giọng đọc tiếng Việt (BẮT BUỘC, mọi prompt)** — chèn nguyên khối trong `references/voice-rules.md`, chỉ thay phần phiên âm tên riêng và ví dụ biến theo nghiệp vụ. LLM phải xuất văn bản tiếng Việt đọc to được ngay: không ký hiệu, không viết tắt, số viết thành chữ, tên nước ngoài phiên âm. Tự kiểm bằng `tts_lint.py` (validator X9).
@@ -75,7 +75,7 @@ Nối intent → node theo routing đã thiết kế: TRANSFER_CALL (chuyển nh
 ### Bước 6 — Lưu + Verify + Giao
 1. **Lưu LIÊN TỤC sau từng khối** (reload trang mất bản đang dở; server tự tăng version): lần đầu của kịch bản mới `omi_save.py callbot payload.json --domain <domain> --new`; các lần sau (và khi sửa script user chỉ định) `--update --confirm-update` với `id` mới nhất + `uuid` từ response lần lưu trước (Rules 4). Chưa có `omi_save.py` thì lưu `add_v2` multipart field `file` bằng Python `requests` (xem api-reference).
 2. **Verify mỗi save**: `GET /callbot/script/get/{new_id}` + checklist đầy đủ trong api-reference = `validate_smartagent.py <GET.json> --mode post --sent payload.json` (omi_save tự chạy). Chỉ in các trường cần kiểm tra (`script_outline.py`), không in cả payload.
-3. **Gọi thử bằng MCP** (khi user đồng ý gọi số thật): `click_to_call(extension, hotline, phone_number)` → `search_calls` hoặc `get_call_detail` để xem kết quả, tag, ghi chú. Nghe thử giọng: `text_to_speech`.
+3. **Gọi thử bằng MCP** (khi user đồng ý gọi số thật): `click_to_call(extension, hotline, phone_number)` → `search_calls` hoặc `get_call_detail` để xem kết quả, tag, ghi chú. Gọi thử không cần số thật: web call theo `webcall-test.md`. Nghe thử giọng: `text_to_speech` từng trả 404 (10/2026, `webcall-test.md`) — Cần xác nhận.
 4. **Giao** — báo cáo theo khuôn 4 phần:
    - **Link editor**: `https://<domain>.omicrm.io/ai/callbot/script/update/{new_id}?lng=vi`.
    - **Checklist**: dòng `RESULT PASS` của validator mode post kèm `id` và `version` đã GET.
@@ -138,7 +138,7 @@ Mục duy nhất về quy tắc `END_CALL` trong skill (schema JSON: api-referen
 
 ### Thao tác với trình biên tập OMiCRM
 - Các ô nội dung dài trong trình biên tập là vùng nhập có thể nối thêm nội dung khi dán. Muốn thay toàn bộ prompt hoặc mô tả phải: đặt tiêu điểm vào ô → `Ctrl+A` → dán nội dung mới → đọc lại nội dung hiển thị để xác nhận không bị ghép với bản cũ.
-- Sau khi thay prompt, intent hay node kết thúc, bấm **Cập nhật** để tạo phiên bản mới và kiểm tra lại prompt, các intent, mô tả kết thúc cùng số nhánh. Không bấm **Xuất bản** nếu user chưa yêu cầu.
+- Kịch bản dựng/sửa thuần trên giao diện: sau khi thay prompt, intent hay node kết thúc, bấm **Cập nhật** để tạo phiên bản mới (script dựng bằng API: không bấm, theo Gotchas *Bấm Cập nhật trên script dựng bằng API làm hỏng bản*) và kiểm tra lại prompt, các intent, mô tả kết thúc cùng số nhánh. Không bấm **Xuất bản** nếu user chưa yêu cầu.
 
 ## Reference
 Bảng tra file: SKILL.md mục *Bảng tra* (bảng duy nhất). Schema: `references/api-reference.md`; trạng thái kiểm chứng và builder: `references/node-status.json`; mẫu node đã làm sạch: `references/templates/`. Token cho API: `scripts/omi_session.py`.
