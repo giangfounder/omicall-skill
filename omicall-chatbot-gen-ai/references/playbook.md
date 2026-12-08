@@ -24,16 +24,27 @@ Hỏi một lần: (1) **domain doanh nghiệp**; (2) đăng nhập: không hỏ
 Đọc tài liệu/Kịch bản rồi trả lời: mục đích bot (tư vấn/CSKH/bán), nhóm khách, thông tin cần thu, ai nhận bàn giao, kết thúc ra sao.
 
 ## Bước 3 — Thiết kế intent + xử lý + routing (do LLM tự tư duy)
-- Danh sách **intent** → mỗi intent: mô tả ngôn ngữ tự nhiên (khi nào chọn, khi nào KHÔNG chọn, 2–3 câu ví dụ khách nói — `CUSTOM_INTENT`, không dùng ý định hệ thống), hành động (`collect_variables` / `search_knowledge` / trả lời RAG / chuyển NV / kết thúc), bước kế tiếp.
+- Cơ chế chọn ý định và nối luồng: mục "Cơ chế mỗi lượt và cách nối luồng" ngay dưới.
+- Danh sách **intent** → mỗi intent **một nhu cầu** (hỏi lịch học và đăng ký học là hai trường hợp): mô tả ngôn ngữ tự nhiên (khi nào chọn, khi nào KHÔNG chọn, 1–2 câu ví dụ ngắn sát lời khách — `CUSTOM_INTENT`, không dùng ý định hệ thống), hành động (`collect_variables` / `search_knowledge` / trả lời RAG / chuyển NV / kết thúc), bước kế tiếp.
 - Menu tối thiểu (>=5 intent): nhóm chính ≥1; đồng ý/xác nhận; từ chối→kết thúc lịch sự; hoàn tất→kết thúc. Thêm: yêu cầu gặp NV → chuyển; khiếu nại → chuyển. Hỏi đáp/tra cứu thuần KHÔNG thành trường hợp riêng — system_prompt + RAG/Truy vấn tự trả lời (mục "Chỉ liệt kê intent nào cần flow xử lý riêng").
 - RAG vs API: tài liệu tĩnh→**RAG** (`vector_store` / `question_answer`); dữ liệu realtime/cá nhân→**đấu API** (`api_knowledge`); thiếu dữ kiện→HỎI LẠI user.
 - Quy trình trước khi chuyển/kết thúc: xác nhận lại thông tin đã thu với khách.
+
+## Cơ chế mỗi lượt và cách nối luồng (tài liệu "Hướng dẫn Cấu hình Chatbot" V2 của OMI, 12/2026)
+Nguồn là tài liệu hướng dẫn chính thức; chưa đối chiếu bằng log. Mâu thuẫn với điều đã kiểm bằng log (Gotchas) thì tin log.
+- **Mỗi lượt tại Ngữ cảnh**: bot đọc tin mới nhất của khách kèm tối đa **10 tin gần nhất** → xét cùng lúc các trường hợp của Ngữ cảnh đang đứng và các **Kích hoạt ngữ cảnh** áp dụng tại đó, quét từ trên xuống, chốt ý định đầu tiên khớp → ý định có nút đích thì chuyển nhánh; không khớp hoặc ý định chưa nối đích thì **ở lại Ngữ cảnh**, tra Kho tri thức/Truy vấn rồi trả lời. Vì quét từ trên xuống: đặt trường hợp hẹp, dễ nhầm lên trước.
+- **Kích hoạt ngữ cảnh** (`KICK_OFF_CONTEXT`, làm trên UI): dùng cho nhu cầu khách có thể nêu bất cứ lúc nào (đặt lịch tư vấn, báo lỗi kỹ thuật, gặp nhân viên). Phải nối **Nút kế tiếp** thì mới được đưa vào danh sách xét. Đích gợi ý: Thu thập thông tin (gom dữ liệu), một Ngữ cảnh chuyên trách (hỗ trợ kỹ thuật), hoặc nút đầu của luồng chuyển nhân viên (gom mọi nhánh về một mối). Kiểm thử cả câu kích hoạt lẫn câu hỏi thường để chắc bot không chuyển nhầm.
+- **BOT không xử lý được** (`bot_can_not_answer`) chạy khi: (1) gọi mô hình AI lỗi (vd. hết thời gian chờ) — chưa nối đích thì bot gửi câu cố định "Xin lỗi, có lỗi xảy ra. Bạn có thể nhắn lại không?"; (2) bot đã tra cứu mà vẫn không trả lời được. Cách nối tài liệu gợi ý: → **Gửi tin nhắn chung** (vd. "Mình đang gặp lỗi khi xử lý yêu cầu. Mình sẽ chuyển bạn đến nhân viên hỗ trợ.") → bước chuyển nhân viên (`handoff`). Nối thẳng ACTION cũng chạy (Bước 7), nhưng khi lỗi AI thì câu LLM trước khi chuyển có được gửi không: Cần xác nhận → muốn chắc khách nhận được câu báo thì chèn Gửi tin nhắn chung (UI).
+- **Phân việc tại Ngữ cảnh**: câu hỏi trả lời được ngay → để bot trả lời tại chỗ bằng Kho tri thức (không thành trường hợp); yêu cầu cần quy trình (đăng ký, đặt lịch) → trường hợp nối sang Thu thập thông tin; tin chưa rõ nhu cầu ("Cho mình hỏi chút") → ghi trong Hướng dẫn & Tính cách cách hỏi lại (vd. "Bạn muốn tìm hiểu lịch học hay cần hỗ trợ đăng ký?"). Kiểm thử câu dễ nhầm ("Cho mình xem lịch trước khi quyết định đăng ký" → trả lời lịch, chờ khách xác nhận mới đăng ký).
+- **Thu thập thông tin — tách hai ô**: quy tắc lấy và kiểm tra giá trị (định dạng, khi nào hợp lệ, 1–2 ví dụ ca dễ nhầm, chuẩn hoá viết tắt như "tphcm" → "Thành phố Hồ Chí Minh") **chỉ** đặt ở Mô tả biến / Prompt thu thập biến; **Hướng dẫn** của nút chỉ là lời thoại (xưng hô, hỏi phần còn thiếu, giải thích khi khách cần bổ sung) và không ảnh hưởng trích xuất.
+- **Thu thập thông tin — thứ tự trong lượt**: trích biến từ tin khách trước → khách có câu hỏi thì tra tài liệu đã cấu hình rồi trả lời → còn thiếu biến bắt buộc thì hỏi tiếp trong chính nút → đủ điều kiện thì đi nhánh đã nối. Trong lúc thu thập bot **không tự quay về Ngữ cảnh để xét lại ý định** cho tới khi xong hoặc bị huỷ: ý định cần bắt giữa chừng phải đặt ở nhận dạng ý định của chính nút Thu thập (schema: Gotchas).
+- **Yêu cầu lặp lại** (đặt thêm một lịch): nối nhánh ra của Thu thập về Ngữ cảnh hoặc sang nút xử lý phía sau; tại nút nhận lượt kế tiếp thêm trường hợp kiểu "Đặt thêm một lịch tư vấn" nối lại vào nhánh thu thập.
 
 ## Bước 4 — Viết System Prompt (do LLM tự soạn từ nghiệp vụ)
 Điền vào trường prompt chính theo `api-reference.md` mục "Prompt chính" (spec `begin_content`; **chỉ mô tả chung** — không mô tả chi tiết ý định):
 1. **Vai trò** — bot là ai, công ty, kênh chat, mục tiêu cuộc trò chuyện.
 2. **Luồng hội thoại chung** — mở đầu, hỏi nhu cầu, xử lý theo ý định, thu thập, xác nhận, bàn giao/kết thúc.
-3. **Quy tắc đối thoại text** — 1–3 câu/tin, hỏi 1 ý/lần, Anh/Chị, khách im lặng/khó chịu → xử lý, không spam.
+3. **Quy tắc đối thoại text** — 1–3 câu/tin, hỏi 1 ý/lần, Anh/Chị, khách im lặng/khó chịu → xử lý, không spam; tin chưa rõ nhu cầu → câu hỏi lại nêu các lựa chọn. Viết gạch đầu dòng ngắn, không chép lại nội dung đã có trong Kho tri thức.
 4. **Guardrails** — chỉ dùng dữ liệu RAG/API, không bịa giá/ưu đãi, không thu CCCD/OTP/thẻ, tôn trọng từ chối.
 5. **BIẾN DỮ LIỆU** — mã + tên biến + khi nào thu (khớp `collect_variables`).
 6. **Định dạng reply** — tiếng Việt có dấu, bulleting gọn, SĐT đọc từng chữ số, tiền/ngày rõ ràng.
