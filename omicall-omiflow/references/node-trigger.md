@@ -51,6 +51,7 @@ Bản do giao diện lưu (`kick_off` + nút đầu là CONDITION chứa `data[]
 - Đối tượng (khách) **suy ra từ thuộc tính thời gian**; ngăn PERIOD không có ô chọn đối tượng và **không có điều kiện thuộc tính** → lọc thêm (ví dụ "Trạng thái lịch hẹn = Đã đặt") bằng nút `CONDITION` ngay sau (`target_type:"CONTACT"`, `is_dynamic_field:true`).
 - Thuộc tính phải **kiểu Ngày**; trường Ngày tự tạo **có hiện** trong danh sách (đã kiểm 16/11). Trường kiểu chữ chứa "dd/MM/yyyy" không dùng được → `omicall-crm-config` tạo thêm trường Ngày, giữ trường chữ nếu bot cần đọc.
 - Giờ là **khung** `time_slot` từ–đến (bật "Đặt khung giờ kích hoạt"), không phải mốc cố định; xuất bản sau khung giờ thì lượt đầu chạy sáng hôm sau.
+- Tab khác của PERIOD (GET 12/2026): "Lặp lại hằng ngày" → `data:[{"type":"PERIOD","repeat":"daily","start_at":<epoch ms>,"apply_days":null,"start_dates":null}]`, `kick_off_ids:[]` (JSON không mang đối tượng; có nạp khách thoả điều kiện các nút sau không: Cần xác nhận, user nói làm được); "Sau khi" → `start_type:"AFTER"`; chạy đúng ngày → `start_type:"BEFORE","start_at":"0"`.
 - `conditions[0].type = null` là bản UI tự lưu; `validate_flow.py` (từ 16/11/2026) lấy loại từ `data[0].type` khi `kick_off.event = "PERIOD"`.
 - Form tạo mới mặc định hiệu lực **7 ngày** (vd 16/11→23/11) và nút ✕ khó bấm → sau lần lưu đầu đặt `start_date`/`end_date` = `null` qua `save_draft_v2`.
 - Tab "Lặp lại" (Hằng ngày/Tuần/Tháng + "Vào lúc HH:mm") không bắt chọn đối tượng trên UI; lưu và chạy trần: Cần xác nhận. Tab "Sau khi", "Thời gian cụ thể": cùng bố cục, chưa lưu thử.

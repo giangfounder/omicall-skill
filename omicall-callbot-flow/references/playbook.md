@@ -32,6 +32,7 @@ Từ tài liệu: mục tiêu cuộc gọi, biến đầu vào (chiến dịch),
 
 ### Bước 2 — Chọn ý định và thực thể
 - Mỗi **kiểu phản hồi** = 1 ý định dùng chung giữa các bước; ưu tiên hệ thống (đồng ý, từ chối, từ chối dịch vụ, xác nhận đúng/sai, lời hẹn, gọi lại sau, lặp lại, tức giận, đặt câu hỏi, gặp nhân viên...).
+- **Bước hỏi giá trị** (ngày trả, giờ gọi lại, số tiền): nhánh "có thực thể giá trị" đi chung một đường cho mọi ý định gần nghĩa (Đồng ý/Hẹn gọi lại) — model không tách được câu chỉ nêu mốc (data-rules §8; +2 điểm đo offline 12/2026, chưa có cuộc gọi thật).
 - **Hỏi đáp**: 1 ý định "khách đặt câu hỏi" + **mỗi chủ đề hỏi 1 thực thể** (STRING), tách nhánh bằng `entity_code`.
 - **Giá trị cần thu** (ngày hẹn, số, tên): thực thể hệ thống (`omi_entity_datetime`...) + thêm biến lấy nguyên câu.
 - Gửi user duyệt **bảng ý định/thực thể** (mã, tên, dùng ở bước nào, đi đâu) — điểm duyệt 1.

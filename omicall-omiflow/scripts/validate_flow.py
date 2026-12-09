@@ -91,6 +91,12 @@ def node_links(node, i):
         if isinstance(c, dict):
             for t in as_list(c.get('next_nodes')):
                 out.append((str(c.get('id')), hk(t), f'nodes[{i}].conditions[{ci}].next_nodes'))
+    # MARKETING AUTOCALL: nhánh kết quả cuộc gọi ở actions[].data.branching_condition[], handle = detail_status viết hoa (GET 12/2026)
+    for ai, a in enumerate(node.get('actions') or []):
+        for bi, b in enumerate(((a.get('data') or {}).get('branching_condition') or []) if isinstance(a, dict) else []):
+            if isinstance(b, dict) and b.get('next_node'):
+                out.append((str(b.get('detail_status') or '').upper(), hk(b['next_node']),
+                            f'nodes[{i}].actions[{ai}].data.branching_condition[{bi}].next_node'))
     end = bot_end_handle(node)
     for key, handle in LINK_HANDLES.items():
         if key == 'next_nodes' and end:

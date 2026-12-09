@@ -90,6 +90,7 @@ Không có trong bảng: canvas kéo nối cạnh (dùng API sửa `edges` + `na
 
 Mẹo đã gặp (✔ 10–11/2026):
 - Dán văn bản dài vào ô nhập React: Ctrl+V không chạy trong khung trình duyệt. Đặt giá trị bằng native value setter (`Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set`) rồi phát sự kiện `input` (bubbles); đọc lại ô để kiểm.
+- **Không xoá phần tử DOM bằng JS** (React mất node → lỗi `removeChild`, form lỗi hoặc ra 404). Ẩn tooltip che nút bằng `<style>`: `.ant-tooltip, .MuiPopper-root {visibility:hidden!important}` (✔ 12/2026).
 - Editor callbot/flow mở ra trống: bấm nút fit view (`.react-flow__controls-fitview`), không phải mất dữ liệu.
 - Nút "Cập nhật" của editor callbot bị panel che: đóng panel (nút x) trước khi bấm.
 - Khung trình duyệt hẹp làm mất cột/nút: `resize_window` 1440x900 khi thao tác, trả về `desktop` khi xong.

@@ -202,6 +202,30 @@ class TestOmiSave(unittest.TestCase):
         self.assertIn("_id", out)
         self.assertEqual(self.stub.calls, [])
 
+    def test_g2_published_flow_needs_confirm(self):
+        flow = dict(load("save_flow.json"), _id="flowpub01")
+        pub = dict(flow, is_publish=True)
+        self.stub.routes[("GET", "/omi_v2/campaign/get/" + flow["_id"])] = lambda body: (200, {"status_code": 9999, "payload": pub})
+        p = self.write("flow.json", flow)
+        code, out = self.run_save("flow", p)
+        self.assertEqual(code, 2, out)
+        self.assertIn("--confirm-update", out)
+        self.assertFalse([c for c in self.stub.calls if c[1].endswith("save_draft_v2")])
+
+    def test_g3_published_flow_confirm_saves_draft(self):
+        flow = dict(load("save_flow.json"), _id="flowpub01")
+        state = {"doc": dict(flow, is_publish=True, is_draft=True)}  # id nháp của flow đã xuất bản (GET 12/2026)
+        def save(body):
+            state["doc"] = dict(body or {}, is_publish=True, is_draft=True, version=2)
+            return 200, {"status_code": 9999, "payload": state["doc"]}
+        self.stub.routes[("GET", "/omi_v2/campaign/get/flowpub01")] = lambda body: (200, {"status_code": 9999, "payload": state["doc"]})
+        self.stub.routes[("POST", "/omi_v2/campaign/save_draft_v2")] = save
+        p = self.write("flow.json", flow)
+        code, out = self.run_save("flow", p, "--confirm-update")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len([c for c in self.stub.calls if c[1] == "/omi_v2/campaign/save_draft_v2"]), 1)
+        self.assertIn("F5", out)
+
     # ---------- (h) ----------
     def test_h_update_requires_uuid(self):
         cb = load("save_callbot.json")

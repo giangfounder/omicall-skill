@@ -42,7 +42,7 @@ Câu hỏi nhỏ chỉ chạm một skill vẫn gọi skill đó; được bỏ 
 > **Chưa có thông tin**: <các ý không tìm thấy nguồn, hoặc "không có">
 > **Đã tra**: <danh sách skill đã gọi; có đọc tài khoản thì ghi domain và ngày>
 
-Đánh giá checklist/RFP: mỗi dòng yêu cầu dùng đúng quy tắc trên. Mức "Đáp ứng sẵn" hay "Cần cấu hình" chỉ khi có nguồn; không có nguồn thì để mức "Chưa rõ" (hoặc giá trị tương đương có trong file của khách), không tự chọn "Cần customize" hay "Không đáp ứng". File gửi khách viết theo giọng OMI, các ý chưa rõ liệt kê riêng cho user ở cuối câu trả lời.
+Đánh giá checklist/RFP: mỗi dòng yêu cầu dùng đúng quy tắc trên. Mức "Đáp ứng sẵn" hay "Cần cấu hình" chỉ khi có nguồn; không có nguồn thì để mức "Chưa rõ" (hoặc giá trị tương đương có trong file của khách), không tự chọn "Cần customize" hay "Không đáp ứng". File gửi khách viết theo giọng OMI, các ý chưa rõ liệt kê riêng cho user ở cuối câu trả lời. Quy ước user chốt (11/2026): ô "Cần xác nhận" ghi rõ cần xác nhận **cái gì**; dòng "Đáp ứng" không viết thêm câu hỏi cho khách; sheet của khách có ô chọn khoá giá trị → đọc danh sách hợp lệ trước khi ghi; việc làm được qua tích hợp ghi mức "Cần tích hợp" (nếu file có); chỉ ghi "Chưa đáp ứng" khi đã kiểm trên hệ thống mà không thấy.
 
 ## 5. Học thêm khi trả lời
 Điều mới xác nhận được (đọc trên hệ thống, user hay bộ phận sản phẩm xác nhận) là năng lực nền tảng → đề nghị user cho ghi vào reference của skill con tương ứng kèm `✔ <tháng/năm>`. Không ghi dữ liệu của khách.

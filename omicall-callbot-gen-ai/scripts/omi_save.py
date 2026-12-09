@@ -10,7 +10,8 @@ kèm --sent, diff trường đã gửi với bản GET -> (7) in id, version, UR
 Bảng endpoint CHỈ gồm đường đã kiểm chứng:
   callbot, callflow : chatbot-gateway /callbot/script/add_v2 (multipart 'file'); GET /callbot/script/get/{id}
   bot               : chatbot-gateway /omiai_assistant/save_draft_v2 (multipart 'file', giữ _id); GET POST /omiai_assistant/get/{id}
-  flow              : campaign-v1 /omi_v2/campaign/save_draft_v2 (multipart 'file') — CHỈ cho flow nháp có _id
+  flow              : campaign-v1 /omi_v2/campaign/save_draft_v2 (multipart 'file') — CHỈ cho flow có _id (đã xuất bản:
+                      cần --confirm-update, lưu thành bản nháp, bản đang chạy giữ nguyên tới khi Xuất bản)
                       (không dùng add_v2 của OMIFlow: ✔ 11/2026 nhưng tạo luôn bản ĐÃ xuất bản, chỉ dùng khi user duyệt; update_v2 chưa kiểm chứng).
 Không có cờ xuất bản; is_publish giữ nguyên như payload. --new KHÔNG tự đổi is_publish: payload --new có is_publish:true
 -> exit 2 (kịch bản mới chỉ lưu nháp; đặt is_publish:false trong payload, hoặc dựng bằng build_smartagent.py --new /
@@ -61,7 +62,7 @@ KINDS = {
     'flow': {'service': 'campaign', 'save': '/omi_v2/campaign/save_draft_v2', 'get': ('GET', '/omi_v2/campaign/get/{id}'),
              'list': None, 'id_key': '_id', 'validator': 'validate_flow.py',
              'editor': 'https://<domain>.omicrm.io/flow/edit/{id}?lng=vi',
-             'nguon': 'omicall-omiflow/references/api-reference.md (Endpoint: save_draft_v2 ✔ flow chưa xuất bản)'},
+             'nguon': 'omicall-omiflow/references/api-reference.md (Endpoint: save_draft_v2 ✔ flow nháp và id nháp của flow đã xuất bản)'},
 }
 VERSION_KEYS = ('version', 'last_updated_date', 'last_updated_time', 'updated_at', 'last_publish_time')
 IGNORE_DIFF = {'id', '_id', 'uuid', 'version', 'public_key', 'is_newest_version', 'created_by', 'last_updated_by',
@@ -360,8 +361,12 @@ def run(a):
             base = payload
         current = fetch_current(a.kind, cfg, payload, tenant_id, domain)
         if a.kind == 'flow' and current.get('is_publish') is True:
-            raise Stop(2, 'flow này đang ở bản đã xuất bản: save_draft_v2 mới kiểm chứng trên flow chưa xuất bản (Cần xác nhận). '
-                          'Lưu nháp/sửa qua giao diện hoặc tạo flow mới tắt sẵn.')
+            # ✔ 11–12/2026: save_draft_v2 lên id nháp cố định của flow đã xuất bản chỉ tạo bản nháp, bản đang chạy giữ nguyên
+            if not a.confirm_update:
+                raise Stop(2, 'flow này đang ở bản đã xuất bản: lưu sẽ tạo bản nháp mới (bản đang chạy giữ nguyên tới khi '
+                              'Xuất bản). User đã duyệt sửa thì chạy lại với --confirm-update.')
+            say('Nhắc: editor đang mở flow này phải tải lại (F5) trước khi Xuất bản, nếu không bản cũ trong trình duyệt '
+                'đè mất bản vừa lưu.')
         base_version = current.get('version') if isinstance(current, dict) else None
         diffs = guard(a.kind, cfg, payload, base, current)
         if diffs:

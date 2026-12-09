@@ -5,7 +5,9 @@
 Bộ thử cùng bố cục mẫu Excel Kho tri thức (dữ liệu từ dòng 3): A câu khách, C mã ý định, E/F mã + đoạn thực thể 1,
 I/J thực thể 2, M/N thực thể 3; tuỳ chọn P = câu bot vừa hỏi (dùng với --ctx), Q = nhóm để tách tỉ lệ (bước, phương ngữ).
 Đạt = đúng ý định VÀ tập mã thực thể khớp VÀ đoạn từng thực thể trùng (một phần) đoạn mong đợi (data-rules §8).
---ctx: gọi intent/suggest_v2 kèm context_text (gần lúc chạy thật); mặc định intent/suggest.
+--ctx: gọi intent/suggest_v2 kèm context_text — cuộc gọi thật đi theo đường này (api-reference §2b); mặc định intent/suggest
+(thường cho điểm cao hơn thực tế). suggest_v2 lưu sẵn kết quả theo (câu, ngữ cảnh): chấm lại sau huấn luyện phải đổi chữ ngữ cảnh.
+Bố cục cột trên là mẫu CŨ (không có cột A "Bot đặt câu hỏi" của mẫu nhập 12/2026).
 Bộ thử phải tách riêng bộ huấn luyện (lõi câu khác, không trùng nguyên văn), nếu không tỉ lệ đạt bị thổi phồng.
 """
 import argparse
@@ -14,6 +16,7 @@ import concurrent.futures as cf
 import json
 import os
 import sys
+import time
 
 from openpyxl import load_workbook
 
@@ -44,14 +47,19 @@ if not cases:
 
 def call(c):
     err = None
-    for _ in range(3):  # mạng chập chờn: thử lại
+    for k in range(5):  # mạng chập chờn, hoặc nhiều luồng thì thỉnh thoảng payload null / thiếu intents (✔ 12/2026): thử lại
         try:
             if a.ctx:
-                return omi_api.post_json("chatbot", "/callbot/intent/suggest_v2",
-                                         {"text": c["text"], "context_text": c["q"], "model": "auto"}, expect_domain=a.domain)["payload"]
-            return omi_api.post_json("chatbot", "/callbot/intent/suggest", {"text": c["text"]}, expect_domain=a.domain)["payload"]
+                p = omi_api.post_json("chatbot", "/callbot/intent/suggest_v2",
+                                      {"text": c["text"], "context_text": c["q"], "model": "auto"}, expect_domain=a.domain)["payload"]
+            else:
+                p = omi_api.post_json("chatbot", "/callbot/intent/suggest", {"text": c["text"]}, expect_domain=a.domain)["payload"]
+            if isinstance(p, dict) and (a.ctx or "intents" in p):
+                return p
+            err = ValueError(f"payload rỗng/thiếu intents: {str(p)[:80]}")
         except Exception as e:
             err = e
+        time.sleep(1 + k)
     raise err
 
 
@@ -79,13 +87,20 @@ assert judge(dict(intent="x", ents={"m": "500000"}), "x", {"m": "500000"})["ok"]
 assert not judge(dict(intent="x", ents={}), "x", {"m": "5000"})["ok"]  # thực thể thừa = sai
 
 with cf.ThreadPoolExecutor(a.jobs) as ex:
-    res = list(ex.map(lambda c: judge(c, *parse(call(c))), cases))
+    def one(c):
+        try:
+            return judge(c, *parse(call(c)))
+        except Exception as e:  # một câu hỏng sau 5 lần thử thì ghi sai, không bỏ cả lượt chấm
+            return dict(judge(c, "<lỗi API>", {}), api_error=str(e)[:120])
+    res = list(ex.map(one, cases))
 out = a.out or os.path.splitext(a.file)[0] + "_result.jsonl"
 with open(out, "w", encoding="utf-8") as f:
     f.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in res)
 n = len(res)
 pct = lambda k: f"{sum(r[k] for r in res)}/{n} ({sum(r[k] for r in res) / n:.1%})"
 print(f"{n} câu | đạt {pct('ok')} | đúng ý định {pct('i_ok')} | đúng thực thể {pct('e_ok')}")
+if sum("api_error" in r for r in res):
+    print(f"CẢNH BÁO: {sum('api_error' in r for r in res)} câu lỗi API (tính là sai, xem api_error trong {out}) → chạy lại trước khi báo số")
 for key, label in ((lambda r: f"{r['intent']}+{'/'.join(sorted(r['ents'])) or '-'}", "nhóm"), (lambda r: r["group"], "cột Q")):
     g = collections.defaultdict(lambda: [0, 0])
     for r in res:

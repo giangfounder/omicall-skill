@@ -54,6 +54,18 @@ class ValidateFlowTest(unittest.TestCase):
         self.assertTrue(out.strip().endswith('RESULT FAIL'), out)
         return out
 
+    def test_autocall_branching_condition_links(self):
+        # Nhánh kết quả cuộc gọi của AUTOCALL nằm ở actions[].data.branching_condition (GET 12/2026), không ở next_nodes
+        flow = load_base()
+        n = node(flow, '<node_delay>')
+        n['next_nodes'] = None
+        n['actions'] = [{'type': 'AUTOCALL', 'data': {'branching_condition': [
+            {'detail_status': 'answered', 'next_node': '<node_ticket>', 'operator_type': 'OR', 'id': 'br1'}]}}]
+        e = next(c for c in flow['edges']['connections'] if c['source'] == '<node_delay>')
+        e['sourceHandle'] = 'ANSWERED'
+        rc, out = self.run_validator(flow)
+        self.assertFalse({'X1', 'C2', 'X7'} & self.fails(out), out)
+
     def test_base_passes(self):
         rc, out = self.run_validator(load_base())
         self.assertEqual(rc, 0, out)

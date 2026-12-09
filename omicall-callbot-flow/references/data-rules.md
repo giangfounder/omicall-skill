@@ -12,13 +12,16 @@
 - **Gom vào một file, đẩy một lần** (mỗi lần nhập = huấn luyện lại toàn bộ; thời gian đo: `api-reference.md` mục "Theo dõi sau khi nạp"). Lần bổ sung sau: lọc trùng với mọi file đã đẩy (`--existing`).
 
 ## 2. Mẫu Excel hệ thống
-File mẫu: `POST callbot/training/download_excel_template` → `https://cdn.omicrm.com/callbot/Import_training_data_template.xlsx` (tải công khai). Giữ nguyên file mẫu (sheet đầu, tiêu đề 2 dòng gộp ô), điền từ dòng 3:
+File mẫu: `POST callbot/training/download_excel_template` → tên file trong `payload.value.object_info.name`, tải công khai từ `https://cdn.omicrm.com`. Giữ nguyên file mẫu (sheet đầu, tiêu đề 2 dòng gộp ô), điền từ dòng 3. Bảng dưới là mẫu cũ `Import_training_data_template.xlsx` (`gen_training.py` vẫn dùng):
 
 | A | B | C | D | E | F | G | H–K, L–O |
 |---|---|---|---|---|---|---|---|
 | Câu khách nói | Tên ý định | **Mã** ý định | Tên thực thể | **Mã** thực thể | Đoạn thực thể (nằm nguyên vẹn trong cột A) | Kiểu: `STRING`/`NUMBER` | thực thể 2, 3 |
 
+- **Mẫu mới (12/2026, `..._with_bot_content.xlsx`)**: thêm cột A "Bot đặt câu hỏi" (câu bot vừa nói ở bước đó), các cột trên dời sang phải một cột; câu nạp lưu thêm `bot_content`. Đã nạp thật được qua `upload_excel`; chưa có bằng chứng `bot_content` được dùng khi nhận dạng (`suggest`/`suggest_v2` ra y nguyên trước và sau). Mẫu cũ còn nạp được không: Cần xác nhận.
 - Ý định/thực thể đã có: ghi đúng tên + mã đang có trong tenant (thực thể hệ thống trùng mã được dùng lại, không tạo trùng). Mã mới → hệ thống tạo mới.
+- **Trước khi nạp file sinh từ `gen_training.py`/`push_training.py`** (đang theo mẫu CŨ): so dòng tiêu đề với mẫu `download_excel_template` trả về lúc đó; khác bố cục thì **dừng**, không nạp (lệch cột làm hỏng Kho tri thức), báo user. Server còn nhận mẫu cũ hay không: Cần xác nhận.
+- **File xuất** từ "Dữ liệu đã đào tạo" (`CALLBOT_TRAINING_DATA_<tài khoản>_<ngày>_<id>.xlsx`, tab `Sheet0`, 24 cột: A câu bot, B câu khách, C–D ý định, 4 nhóm thực thể) **khác mẫu nhập** → không dùng làm khuôn sinh dữ liệu; đưa vào `gen_training.py --existing` thì bỏ cột A trước (script đọc A–G).
 - Hệ thống tự tính `start_char/end_char` từ cột F (lấy lần xuất hiện đầu) → đoạn thực thể không được lặp lại sớm hơn trong câu.
 
 ## 3. Câu phải giống chữ STT tổng đài
@@ -64,14 +67,19 @@ Không trùng (kể cả với file đã đẩy) · không dấu câu · đoạn
 
 ## 8. Chấm nhận dạng bằng bộ thử tách riêng (không huấn luyện)
 - Bộ thử ≥1.000 câu (tốt hơn 10.000), lõi câu viết khác bộ huấn luyện, loại câu trùng nguyên văn; có cột câu bot vừa hỏi.
-- Chấm bằng `POST callbot/intent/suggest` (chỉ đọc) hoặc `suggest_v2` kèm `context_text` (api-reference §2b). Đạt = đúng ý định **và** tập mã thực thể khớp **và** đoạn trùng (một phần). Script: `scripts/test_nlu.py`.
-- Sau khi huấn luyện `SUCCESS`, `suggest` trả rỗng ~1 phút → chờ tới khi có kết quả rồi mới chấm.
+- Chấm bằng `POST callbot/intent/suggest` (chỉ đọc) hoặc `suggest_v2` kèm `context_text` (api-reference §2b). **Cuộc gọi thật đi theo `suggest_v2`** (◐ 1 cuộc gọi, api-reference §2b): báo cả hai con số, đừng chỉ báo `suggest` như độ chính xác khi gọi thật. Đạt = đúng ý định **và** tập mã thực thể khớp **và** đoạn trùng (một phần). Script: `scripts/test_nlu.py`.
+- Sau khi huấn luyện `SUCCESS`, `suggest` trả rỗng hoặc vẫn trả model cũ ~1–2 phút → chờ câu canh ra đúng (api-reference "Model mới chạy chưa") rồi mới chấm.
+- **Bộ thử cùng dạng chữ STT với bộ huấn luyện**: viết thường, không dấu câu, số bằng chữ số. Đổi quy ước bộ huấn luyện thì đổi luôn mọi bộ thử cũ, nếu không điểm tụt giả (người dùng sửa 12/2026).
+- **Trước khi so hai lượt chấm**: đọc `training/history/search` xem giữa hai lượt có lượt huấn luyện nào mình không chạy (ai đó thêm tay một câu cũng làm huấn luyện lại, xáo ~9% đầu ra); ghi phiên bản model vào báo cáo.
+- **Số chính là điểm khắt khe** (đúng ý định và thực thể). "Nhầm ý định nhưng kịch bản vẫn đi cùng nhánh" chỉ là số phụ, ghi riêng — gộp vào là che lỗi nhận dạng (người dùng sửa 12/2026).
+- **Tách bộ tìm lỗi với bộ chấm**: bộ thử đã dùng để soạn dữ liệu vá thành "học tủ" dù không chép khung. Giữ một bộ chấm có lõi câu do subagent độc lập viết (không mở file dự án), không sinh lại, không lấy đi huấn luyện; hai bộ cho điểm sát nhau là dấu hiệu điểm thật.
 - **Đọc kết quả cho đúng** (✔ đo 12/2026):
   - Mỗi lần huấn luyện lại, mô hình sửa được nhóm câu nhắm tới nhưng làm hỏng ~250 câu ở chỗ không đụng tới (đoạn thực thể nhảy sang chữ đệm, câu ngắn đổi ý định). Chênh tổng **dưới ~2% giữa hai lần huấn luyện là nhiễu**: đánh giá theo nhóm đã nhắm + một bộ thử nhỏ viết mới chưa từng huấn luyện.
   - Bộ thử sinh từ cùng khung/từ vựng với bộ huấn luyện cho điểm cao giả (tới ~96%) mà không đo được câu lạ → luôn có thêm câu viết mới, từ vựng khác.
   - Điểm `compatible` của `suggest` bão hoà ~1,0: ngưỡng tin cậy (ví dụ 0,75) chỉ bắt ~12% câu sai ý định; câu ngoài phạm vi luôn rơi vào một ý định có sẵn → kịch bản không dựa vào ngưỡng để bắt câu lạ.
   - `suggest_v2` kèm `context_text` sửa được nhiều câu sai ý định (256/694) nhưng gần như bỏ thực thể → chấm thực thể bằng `suggest`.
-  - Lỗ hổng hay gặp, nên có câu đối chứng: câu khẳng định có tiền ("có lương rồi") bị nhận là từ chối; số điện thoại, số giấy tờ, mã hợp đồng bị gắn Số tiền; tên trùng từ thường (mai, sang, hậu).
+  - Lỗ hổng hay gặp, nên có câu đối chứng: câu khẳng định có tiền ("có lương rồi") bị nhận là từ chối; số điện thoại, số giấy tờ, mã hợp đồng bị gắn Số tiền; tên trùng từ thường (mai, sang, hậu). Thêm (bộ thử đa vùng miền 12/2026): câu vòng vo và câu tự sửa mốc ngày yếu nhất (~65–70%); đồng ý kèm phủ định một phần ("chỉ đóng được X thôi") ra Từ chối; chữ "trả" trong câu than không trả nổi bị gắn Đã thanh toán; đại từ địa phương (tau, choa, qua, mệ, chi) bị gắn Tên/Ngày giờ; "trời đất" ra Thiên tai; "tầm/cỡ + số tiền" thành giờ. Câu có hai mốc thời gian: chốt quy ước nhãn với user trước.
+  - **Bước bot hỏi giá trị** (ngày, giờ, số tiền): câu chỉ nêu mốc ("chắc sáng mai") không phân biệt được Đồng ý với Hẹn gọi lại; thêm dữ liệu sửa bên này hỏng bên kia → ở bước đó cho các ý định kèm thực thể giá trị đi chung nhánh (playbook), đừng cố vá bằng dữ liệu.
   - `training/search_v3` không trả thực thể → giữ file Excel đã nạp làm nguồn, cần thực thể thì dựng lại từ các file đó.
 - Chấm trước và sau mỗi lần sửa dữ liệu, báo tỉ lệ đạt theo từng nhóm; nhóm sai nhiều → mục 1 "Cấp thêm câu theo lỗi".
 

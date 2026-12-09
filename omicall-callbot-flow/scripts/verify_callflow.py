@@ -23,7 +23,8 @@ import sys
 from collections import Counter
 
 PLACEHOLDER = re.compile(r"<[^<>\n]{1,80}>")
-BRANCH_TYPES = ("INTENT", "CUSTOMER_NOT_RESPONSE", "CUSTOMER_RESPONSE_WRONG", "CUSTOMER_RESPONSE", "KEYWORD")
+BRANCH_TYPES = ("INTENT", "CUSTOMER_NOT_RESPONSE", "CUSTOMER_RESPONSE_WRONG", "CUSTOMER_RESPONSE", "KEYWORD",
+                "IVR")  # IVR: nhánh phím bấm của STAFF, condition_type "IVR" + ivr_key (GET 12/2026)
 OUT = []
 
 
@@ -249,7 +250,7 @@ def check(doc, sent=None, ctx=None, mode="pre", base_version=None):
         if st == "SUCCESS":
             emit("PASS", "C4", "huấn luyện mới nhất SUCCESS (theo context)")
         else:
-            emit("WARN", "C4", f"huấn luyện mới nhất: {st or 'chưa rõ'} — chờ training/history/search = SUCCESS trước khi gọi thử")
+            emit("WARN", "C4", f"huấn luyện mới nhất theo context (có thể cũ): {st or 'chưa rõ'} — đọc lại training/history/search, chờ SUCCESS trước khi gọi thử")
 
     # C5 — TRANSFER có ids + transfer_collected_info
     f0 = OUT.count("FAIL")

@@ -63,6 +63,6 @@ Khi hoàn thành một bài toán, chỉ cập nhật cái tái dùng được: 
 ## Ví dụ phân rã (minh hoạ cách đi, không phải khuôn)
 Bài toán: "Nhắc khách lịch hẹn ngày mai bằng cuộc gọi tự động; khách bấm 1 xác nhận, 2 xin đổi lịch; ghi kết quả vào hồ sơ."
 - **Vào** danh sách khách + lịch (Excel hoặc hệ thống ngoài); **Đối tượng** khách + cuộc gọi; **Luật** phím 1/2; **Ra** thuộc tính khách "trạng thái lịch" + (phím 2) việc cho nhân viên; **Ràng buộc** gói có Autocall, thuộc tính đích phải có.
-- Chuỗi: Autocall có menu phím (`autocall_by_phone` với `ivr_menu`, hoặc OMIFlow Marketing `AUTOCALL`) → khách bấm phím → webhook sang OMIFlow (mẫu B4b) → điều kiện theo phím → cập nhật khách / tạo phiếu.
+- Chuỗi: Autocall có menu phím (OMIFlow Marketing `AUTOCALL` hoặc web app; MCP bỏ `autocall_by_phone` từ 1.6.0) → khách bấm phím → webhook sang OMIFlow (mẫu B4b) → điều kiện theo phím → cập nhật khách / tạo phiếu.
 - Gán đường: thuộc tính đích (crm-config, ghi bằng giao diện) → flow nháp (`omi_save.py flow`) → Autocall. Mắt xích **phím trong Autocall → webhook OMIFlow** chưa có bằng chứng chạy (◐): báo user là phương án, hỏi trước khi cam kết, thử một lần ở bản mới rồi ghi kết quả vào `system-model.md`.
 - Không dựng flow cho phần "đếm giờ nhắc lại" nếu hạn xử lý theo chủ đề phiếu đã đủ (mục 2.1).

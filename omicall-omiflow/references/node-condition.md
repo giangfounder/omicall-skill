@@ -30,6 +30,8 @@ Kiểu `data[].type` trong một trường hợp: `COMPARE` (so sánh), `CALL` (
 
 Phép toán (UI → API): `=`→`EQUAL`, `!=`→`NOT_EQUAL`, `>`→`GT`, `<`→`LT`, `>=`→`GTE`, `<=`→`LTE`, `IN`/`NOT IN` (dùng `ml_values`), `BETWEEN` (`start_value` + `end_value`), `CONTAIN`, `NOT_CONTAIN`, `START_WITH`, `NOT_START_WITH`, `END_WITH`, `NOT_END_WITH`. "Rỗng" = `NOT_EQUAL` với `values:[{}]` hoặc `[{"start_value":""}]`.
 
+Giao diện (12/2026): trường danh sách/trạng thái/radio chỉ có "Là/Không là"; trường chữ không có toán tử "trống"; trong một trường hợp không chọn được cùng một trường lần hai (tách "<10" và ">60" thành hai trường hợp). Khách trống giá trị lọt hết các trường hợp và **dừng im lặng** → gán sẵn giá trị (bộ trạng thái "Tự động gán", crm-config) hoặc có trường hợp riêng.
+
 **Khung giờ làm việc** (`CUSTOM` → `TIME_FRAME`): `working_days` theo thứ `"1"`…`"7"`, mỗi ngày `{"type":"time_frame","time_frames":[{"from":<epoch ms>,"to":<epoch ms>}]}` (chỉ lấy giờ:phút) hoặc `{"type":"not_apply"}`. Trường hợp thoả = **trong giờ**; nhánh "Bước tiếp theo" = **ngoài giờ**. `"1"` = Chủ nhật, `"2"`…`"7"` = T2…T7 (✔ GET 10/2026, giờ lưu theo epoch của ngày tạo, múi +7). **Bắt buộc đi kèm ít nhất 1 điều kiện khác trong cùng trường hợp** — thiếu thì UI báo "Điều kiện Khung giờ chỉ hoạt động khi sử dụng chung ít nhất 1 điều kiện khác" và lặng lẽ xoá dữ liệu trường hợp khi đóng ngăn (✔ UI 10/2026); thêm điều kiện luôn đúng, ví dụ `SOCIAL` `social_channel` = `widget_v2` (Kênh = LiveTalk). Mục "Kiểm tra khung giờ làm việc" thì cần Ca làm việc khai sẵn (tenant chưa có ca → "Không có dữ liệu").
 Ví dụ GET thật (trường hợp trong giờ T2–T6 07:00–16:30, kênh LiveTalk):
 ```json
@@ -48,6 +50,7 @@ Ví dụ GET thật (trường hợp trong giờ T2–T6 07:00–16:30, kênh Li
 ```json
 {"id":"<a>","type":"DELAY","data":{"type":"after","value_string":"10","unit":"second","use_time_slot":false,"days_in_week":null}}
 ```
+Không có kiểu "chờ tới HH:mm hằng ngày" ("Thời gian cụ thể" bắt nhập cả ngày tháng). Thay bằng khung giờ tiếp tục (GET 12/2026): `{"type":"after","value_string":"1","unit":"minute","use_time_slot":true,"days_in_week":[…7 ngày],"from_string":"14:40","to_string":"17:30"}`; khách vào sau giờ cuối khung bị giữ tới khung hôm sau.
 Thời gian cụ thể [verify JSON]: `{"type":"DELAY","data":{"type":"specific","value_string":"{{<bien>}}"}}` + `variables:[{"name":"<bien>","type":"CUSTOM",...}]` ở node. Ô UI có mặt nạ `HH:mm dd/MM/yyyy` nhưng nhận gõ tay `{{mã biến}}`, nên mốc chờ lấy được từ webhook hoặc biến tính toán (biến phải đúng định dạng đó).
 - 4 tuỳ chọn: **sau khoảng thời gian** (`type:"after"`, giây, phút, giờ, ngày); **thời gian cụ thể** (mốc trong quá khứ thì bỏ qua nút); **khung giờ tiếp tục** (`use_time_slot` + `days_in_week`, ví dụ 08:00–17:30 thứ 2–6 trước khi gọi hoặc gửi ZNS); **hoặc điều kiện đến trước** (`conditions`).
 - Lượt chạy đang trì hoãn vẫn chờ kể cả khi flow bị ngưng; trong Lịch sử có thể Tiếp tục hoặc Huỷ hàng loạt.
@@ -114,8 +117,13 @@ Phân loại một đoạn nội dung theo **ý định của Kho tri thức cal
    "callbot_script_uuid":"<uuid kịch bản>","ai_variables":{}},
  "sending_option":{"contact":true,"other":false,"phone_numbers":[]}}}
 ```
-- `target` = id kịch bản **kèm dấu `_`** ở cuối. Mỗi lần lưu/xuất bản bot đổi id → cập nhật `target` (uuid giữ nguyên).
+- ✔ GET 12/2026 (UI lưu, chưa có cuộc gọi chạy qua): **gọi lại** nằm ở `retryConfig` `{"conditions":[{"trigger":"CALL_ATTRIBUTE","actionCodes":["NO_ANSWER","BUSY","SUBSCRIBER_UNAVAILABLE"]}],"maxRetry":N,"retryInterval":{"value":3600,"unit":"SECOND"},"firstRetryMode":"AFTER_DELAY","firstRetryDelay":{"value":60,"unit":"MINUTE"}}` (`num_retry`/`distance_retry` luôn 0); đầu số ở `public_number_of_tenant_ids` (mảng, trường số ít null; flow cũ có thể giữ id đầu số đã hết hiệu lực); `timeSlots` `[{from,to}]` epoch ms của ngày lúc sửa (áp lại hằng ngày hay không: Cần xác nhận). Lượt gọi lại có kiểm lại điều kiện chặn hay tránh khung tạm dừng không: Cần xác nhận.
+- **Nhánh kết quả cuộc gọi** (✔ GET 12/2026): `actions[0].data.branching_condition[] = {"detail_status":"answered"|"cancelled"|"failed"|"invalid_data","next_node":"<id>","operator_type","id"}`, edge `sourceHandle` = `detail_status` viết hoa (`ANSWERED`…); `next_nodes` của nút = null. `validate_flow.py`/`flow_outline.py` đọc nhánh này từ 12/2026.
+- `target` lấy id **mới nhất** từ `callbot/script/list-by-tenant` (`is_newest_version:true`), không lấy cột ID của MCP `list_callbot_scripts`.
+- `target` = id kịch bản **kèm dấu `_`** ở cuối. Mỗi lần lưu/xuất bản bot (kể cả chỉ đổi tên kịch bản callbot cố định qua `add_v2`) đổi id → cập nhật `target`, `target_name` và mục kịch bản trong `name_mappings` của mọi flow gọi tới (uuid giữ nguyên).
 - `ai_variables` = `{"<mã biến bot>": "<giá trị>"}`; ngăn UI hiện mỗi biến của kịch bản một ô, chèn được `{{full_name}}`, `{{phone_number}}`, `{{<field_code thuộc tính khách>}}`.
+- ✔ GET bản UI lưu 12/2026 (kịch bản cố định khai biến `type:""`): UI hiện mỗi biến **nằm trong lời bot** một ô (biến chỉ dùng ở nút so sánh của kịch bản không có ô); điền thì runtime `ai_variables = {"<mã>": "{{<mã>}}"}` + biến cấp flow `variables[]` type `CONTACT`; `name_mappings` không có khoá nào cho biến → ghi thẳng qua `save_draft_v2` được, mở lại UI hiện đủ. Để trống = `{}`.
+- ✔ Gọi thử 12/2026 bằng phiên gọi tay (Marketing → Gọi tự động): bot đọc đúng tên và số tiền từ thuộc tính khách cùng mã biến dù để trống. Gọi qua flow với `ai_variables:{}`: chưa kiểm → điền đủ biến cho chắc.
 - Cách user chọn (11/2026): prompt bot dùng thẳng thuộc tính khách (`{{full_name}}`, `{{<field_code>}}`, chip "Khách hàng" trong editor bot), flow gọi tới **Khách hàng** với `ai_variables:{}`. Bot đọc đúng giá trị hay trống: Cần xác nhận bằng nghe lại cuộc gọi.
 - Ô "Số điện thoại tuỳ chỉnh" nhận `{{mã biến webhook}}` không: chưa thử. Kịch bản nháp có hiện trong danh sách chọn không: chưa rõ.
 - Gọi thử 1 số: flow tạm giới hạn 1 lượt rồi **tắt hoặc xoá ngay sau khi thử** (đã để sót một flow thử ở trạng thái xuất bản); hoặc phiên gọi ra thủ công Marketing → Gọi tự động → Tạo phiên → thành phần AI Callbot (gọi người thật: hỏi user trước).

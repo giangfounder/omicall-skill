@@ -1,11 +1,13 @@
 """Nạp một file Excel dữ liệu huấn luyện lên Kho tri thức (NẠP THÊM, không xoá) rồi chờ tới khi model mới dùng được.
 
-  python push_training.py <file.xlsx> --domain <domain> [--probe "<câu thử>"]
+  python push_training.py <file.xlsx> --domain <domain> [--expect "<câu trong file>=<mã ý định>" ...]
 
 Chỉ chạy sau khi user duyệt file (playbook Bước 4). Mỗi lần nạp = huấn luyện lại toàn bộ Kho tri thức của tenant
 (~13.000 câu ~20 phút, ~24.000 câu ~60 phút). Các bước (api-reference §2, ✔ 12/2026):
 upload_excel -> chờ upload_excel/status completed -> chờ training/history/search hết TRAINING và total_trainings == tổng câu
--> chờ intent/suggest trả kết quả (model mới nạp xong ~1 phút sau SUCCESS).
+-> chờ model mới chạy: sau SUCCESS, intent/suggest có lúc trả rỗng, có lúc vẫn trả kết quả của MODEL CŨ 1–2 phút (✔ 12/2026).
+--expect: câu canh lấy từ file vừa nạp mà model cũ đang nhận SAI; chờ tới khi mọi câu ra đúng mã ý định mới báo sẵn sàng.
+Không có --expect thì chỉ biết suggest có trả kết quả, không phân biệt được model cũ/mới.
 """
 import argparse
 import os
@@ -18,7 +20,8 @@ import omi_api  # noqa: E402
 ap = argparse.ArgumentParser()
 ap.add_argument("file")
 ap.add_argument("--domain", required=True)
-ap.add_argument("--probe", default="đúng rồi em", help="câu gõ thử để biết model đã sẵn sàng")
+ap.add_argument("--probe", default="đúng rồi em", help="câu gõ thử khi không có --expect (chỉ biết suggest có trả kết quả)")
+ap.add_argument("--expect", action="append", default=[], help='"<câu>=<mã ý định>": câu canh model cũ đang sai, lặp được')
 a = ap.parse_args()
 D = a.domain
 sys.stdout.reconfigure(encoding="utf-8")
@@ -56,10 +59,24 @@ else:
 print("huấn luyện:", h["status"], h["total_trainings"], flush=True)
 if h["status"] != "SUCCESS":
     sys.exit(1)
+
+
+def top_intent(text):
+    p = omi_api.post_json("chatbot", "/callbot/intent/suggest", {"text": text}, expect_domain=D)["payload"]
+    return max(p["intents"], key=lambda i: i["compatible"])["intent"]["code"] if p.get("intents") else None
+
+
+canary = [e.rsplit("=", 1) for e in a.expect]
 for _ in range(40):
-    if omi_api.post_json("chatbot", "/callbot/intent/suggest", {"text": a.probe}, expect_domain=D)["payload"].get("intents"):
-        print("model sẵn sàng", flush=True)
+    if canary:
+        ok = sum(top_intent(t) == code for t, code in canary)
+        print(f"câu canh đúng {ok}/{len(canary)}", flush=True)
+        if ok == len(canary):
+            print("model mới đã chạy", flush=True)
+            break
+    elif top_intent(a.probe):
+        print("suggest có kết quả (có thể vẫn là model cũ 1–2 phút: dùng --expect để chắc)", flush=True)
         break
     time.sleep(15)
 else:
-    print("model chưa trả kết quả sau 10 phút: thử lại intent/suggest sau", flush=True)
+    print("sau 10 phút model vẫn chưa như kỳ vọng: kiểm lại câu canh / thử lại sau", flush=True)

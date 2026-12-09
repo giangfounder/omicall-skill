@@ -62,7 +62,7 @@ CHANGED = {
     126: ("§5 chuyển xuống Phụ lục B (nay ở omi-mcp-tools.md)", ["Phụ lục B — Danh mục công cụ theo nhóm và module cần bật"]),
     # omicall-mcp 1.4.0 (18/11/2026): 101 công cụ, bỏ nhóm công cụ tạo/chuyển/webhook, thêm aiconfig và omiflow
     5: ("bản 1.4.0, 101 công cụ; MCP đọc được bot/kịch bản/flow nhưng vẫn không dựng",
-        ["bản 1.4.0", "**101 công cụ trong 11 nhóm**", "phần dựng vẫn gọi API `chatbot-gateway` hoặc `campaign-v1`"]),
+        ["bản 1.4.x 18/11/2026 có 101 công cụ trong 11 nhóm", "phần dựng vẫn gọi API `chatbot-gateway` hoặc `campaign-v1`"]),  # 12/2026: thêm 1.6.0
     13: ("bản tối thiểu 1.4.x (OmiCall) hoặc 1.5.x (CX Hub)", ["phiên bản trả về là `1.4.x` hoặc mới hơn thì dùng luôn"]),
     # cxhub-mcp 1.5 (08/12/2026) kế nhiệm omicall-mcp: đổi tên gói, biến CXHUB_*, login_cxhub_mcp
     1: ("tiêu đề: gói cxhub-mcp", ["# MCP OMI (`omicall-mcp`; đại lý: `cxhub-mcp`)"]),
@@ -87,7 +87,8 @@ CHANGED = {
     132: ("1.4.0 bỏ create_group/ivr/script, sửa thành viên nhóm, generate_tts_audio",
           ["| Tổng đài (Call Center) · `callcenter` | `switchboard` |", "`list_groups`/`update_group`/`delete_group`",
            "`list_audio`/`delete_audio`"]),
-    133: ("thêm khoá toolset", ["| Gọi tự động · `autocall` | `switchboard` | `autocall_by_phone`"]),
+    133: ("thêm khoá toolset; 1.6.0 (08/12/2026) bỏ nhóm autocall", ["| Gọi tự động · `autocall` | — | **Đã bỏ từ 1.6.0**"]),
+    91: ("MCP 1.6.0 bỏ autocall_by_phone", ["MCP không còn (bỏ từ 1.6.0): OMIFlow Marketing `AUTOCALL`"]),
     134: ("1.4.0 bỏ transfer_tickets", ["| Phiếu ghi · `ticket` | `ticket` |", "`ticket_statistics`"]),
     135: ("1.4.0 bỏ transfer_conversation", ["| Đa kênh · `multichannel` |", "`mark_conversation_read`"]),
     136: ("thêm khoá toolset", ["| Nhân viên, thông báo · `agent` | — | `list_agents`"]),

@@ -25,9 +25,10 @@ Mục lục: 3.2 Cập nhật phiếu ghi · 3.2b Cập nhật thuộc tính kh�
 ```
 - Biến dùng trong `display_value` phải có trong `nodes[].variables[]` của nút: `{"name":"<code10>","type":"CUSTOM",...}`.
 - Bản editor: `name_mappings[].actions[]` có `type:"UPDATE_INFO_CONTACT"`, `datas.assign[]` mỗi thuộc tính một phần tử (`value` = field_code, `_id` = id thuộc tính trong layout khách) → chép từ một bản GET đã dựng trên UI, không tự viết.
-- Trigger API không có khách gốc: đặt `GET_RELATED CLOSEST_CONTACT` theo SĐT (3.6) trước nút này; khách chưa có → `ADD_CONTACT` trước (SĐT đã có trả `CONTACT_EXIST`, không trùng). Rẽ nhánh success/fail của GET_RELATED khi không tìm thấy: Cần xác nhận.
+- Trigger API không có khách gốc: đặt `GET_RELATED CLOSEST_CONTACT` theo SĐT (3.6) trước nút này; khách chưa có → `ADD_CONTACT` trước (SĐT đã có trả `CONTACT_EXIST`, không trùng). GET_RELATED không tìm thấy khách mà không có nhánh khác → **flow dừng tại nút** (✔ chạy thật 12/2026, credit = trigger + 1 nút); điều kiện AND (SĐT = biến webhook và thuộc tính = biến) lọc đúng, sai một vế thì dừng.
 - **Biến không được gửi tới → trường chữ bị xoá trắng** khi `OVERWRITE` (✔ chạy thật 12/2026); trường kiểu Ngày thì giữ giá trị cũ. Bên gửi webhook phải gửi đủ mọi trường của nhóm mà nút ghi, hoặc tách nút theo nhóm trường.
 - Khách được ghi **trễ 10–30 giây** sau lượt chạy; hai webhook cho cùng khách cách nhau ~6 giây có thể ghi chồng lên nhau (✔ 12/2026). Kiểm kết quả: đọc khách sau ~20 giây.
+- Webhook gửi **mọi trường của một nhóm đều rỗng** thì nút không ghi gì, kể cả gán trạng thái (✔ lặp lại 2 lần 12/2026, chưa rõ nguyên nhân); nhóm chỉ một trường rỗng vẫn ghi → gán trạng thái quan trọng ở nút riêng.
 - Ô giá trị kiểu chữ không có phần ghi chú/log như trạng thái pipeline. Trường **kiểu Ngày** (`field_type:"date"`) nhận `display_value` là chuỗi `"dd/MM/yyyy"` (✔ 16/11, hiển thị đúng và dùng được cho PERIOD).
 
 ### 3.3 PUSH_NOTIFICATION [verify JSON]
@@ -78,10 +79,11 @@ CHAT_GPT [verify JSON]:
 Mô hình chọn được: `gpt-3.5-turbo`, `gpt-4`, `gpt-4o-mini`.
 
 LLM chạy thật (✔ 12/2026):
-- Mặc định **temperature 1.0** → kết quả dao động giữa các lượt. Việc cần ổn định (quy đổi, trích, phân loại): bật "Áp dụng tham số", đặt temperature 0. Runtime `llm_config:{enable, temperature, top_p, frequency_penalty, presence_penalty}` (`enable:true`, `temperature:0`; giá trị khác chép từ bản GET); editor `datas.llmConfig:{enable,temperature,topP,frequencyPenalty,presencePenalty}`.
+- Mặc định **temperature 1.0** → kết quả dao động giữa các lượt. Việc cần ổn định (quy đổi, trích, phân loại): bật "Áp dụng tham số", đặt temperature 0. Runtime `llm_config:{enable, temperature, top_p, frequency_penalty, presence_penalty}` (`enable:true`, `temperature:0`, `top_p:1`, hai penalty `0`; preset "Chính xác" của giao diện là temperature 0.2 + penalty 0.5, chưa đủ — penalty phạt chữ lặp nên làm hỏng prompt sinh danh sách); editor `datas.llmConfig:{enable,temperature,topP,frequencyPenalty,presencePenalty}`.
 - **Trong một nút Hành động, `CREATE_CUSTOM_VARIABLE` chạy SAU CÙNG** dù đứng đầu danh sách (log: gán thuộc tính → trạng thái → LLM). Biến LLM cần để ghi thuộc tính phải ở **nút riêng phía trước**.
 - **LLM trả rỗng = hành động FAIL = flow DỪNG** → nút ghi trạng thái đặt TRƯỚC các nút LLM để lượt chạy vẫn để lại kết quả.
 - Quy đổi chữ khách nói ("thứ 6", "cuối tháng") ra `dd/MM/yyyy`: gpt-4o-mini trả thẳng ngày hay tính sai thứ. Chia hai nút: nút 1 lập lịch ~21 ngày tới kèm thứ từ `{{current_date}}` (dạng `dd/MM/yyyy`) rồi chốt một dòng `KẾT QUẢ: dd/MM/yyyy | KHÔNG CÓ`; nút 2 chỉ trích chuỗi ngày. Ví dụ trong prompt **không trùng ngày hôm nay** (model chép nguyên kết quả ví dụ). Kiểm bằng bộ ca thử trước khi xuất bản.
+- Ghi "hôm nay" vào trường Ngày: gán thẳng `{{current_date}}` trong `ASSIGN_ATTRIBUTE_STRUCTURE` (✔ 12/2026), không cần nút LLM.
 - Log lượt chạy có prompt thật và câu trả lời model: `POST /omi_v2/campaign/log/search` → `action_details[].api_request_data`.
 
 - Tab UI (10/2026): **API · Random · Phép toán · Thư mời · LLM** (LLM = `CHAT_GPT`). **Phép toán chỉ + - * / trên số**, không cộng trừ ngày giờ.

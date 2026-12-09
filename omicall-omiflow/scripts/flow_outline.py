@@ -149,6 +149,10 @@ def links_of(node):
     out += [_key(t) for t in _as_list(node.get('next_nodes')) if t]
     for k in ('success_next_nodes', 'fail_next_nodes'):
         out += [_key(t) for t in _as_list(node.get(k)) if t]
+    for a in node.get('actions') or []:  # nhánh kết quả cuộc gọi của AUTOCALL
+        if isinstance(a, dict):
+            out += [_key(b['next_node']) for b in (a.get('data') or {}).get('branching_condition') or []
+                    if isinstance(b, dict) and b.get('next_node')]
     return out
 
 

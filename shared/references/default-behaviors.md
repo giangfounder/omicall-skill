@@ -12,6 +12,6 @@ Chỉ ghi quy tắc đã có trong SKILL.md của từng skill. Ô "—" nghĩa 
 | Từ chối / bận / sai người | — | Không nối `END_CALL`; dừng ở node cuối, bot vẫn hỏi khách còn cần hỗ trợ gì | — |
 | Trước khi kết thúc | Hỏi "còn cần hỗ trợ gì không", rồi chào cảm ơn + tạm biệt | Hỏi còn nhu cầu nào không, khách xác nhận hết mới `END_CALL` | — |
 | Xưng hô | `{{gender1_ai}}` thay mọi "anh/chị" | — | — |
-| Mặc định khi lưu | Không Xuất bản, không gắn hotline | `--new` + `is_publish:false`; không ghi đè script đang chạy | Lưu bản nháp; Xuất bản chỉ khi user yêu cầu |
+| Mặc định khi lưu | Không Xuất bản, không gắn hotline | `--new` + `is_publish:false` (GET vẫn có thể trả `true`: không dựa vào cờ này, chặn bằng cách chưa gắn hotline/flow); không ghi đè script đang chạy | Lưu bản nháp; Xuất bản chỉ khi user yêu cầu |
 
 Khác biệt có chủ đích: callbot cổ điển chuyển nhân viên sau lần thứ hai vì kịch bản cố định; SmartAgent tự xử lý trong hội thoại nên chỉ chuyển khi không trả lời được hoặc khách yêu cầu. Cùng một khách dùng cả hai loại: báo user các khác biệt này trong bản Tóm tắt.
