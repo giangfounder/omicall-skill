@@ -41,7 +41,7 @@ mkdir -p ~/.claude/skills
 for d in "$PWD"/omicall-skill/omicall-*/; do n=$(basename "$d"); ln -s "${d%/}" ~/.claude/skills/$n; done
 ```
 
-Agent khác: trỏ mọi thư mục `omicall-*` vào thư mục skill của agent đó (ví dụ `~/.agents/skills`, `~/.gemini/skills`). Lỡ chép tay cũng được: skill báo có bản mới; khi bạn đồng ý, agent chạy `self_update.py --force --link` để clone repo về `~/omicall-skill` và đổi bản chép tay thành đường dẫn (xem *Phiên bản và cập nhật*).
+Agent khác: trỏ mọi thư mục `omicall-*` vào thư mục skill của agent đó (ví dụ `~/.agents/skills`, `~/.gemini/skills`). Lỡ chép tay cũng được: skill tự tải bản mới dạng zip từ GitHub (không cần git); muốn chuyển sang git clone thì khi bạn đồng ý, agent chạy `self_update.py --force --link` để clone repo về `~/omicall-skill` và đổi bản chép tay thành đường dẫn (xem *Phiên bản và cập nhật*).
 
 Kiểm tra: mở Claude Code, gõ `/` và thấy `omicall-assistant`, `omicall-callbot-gen-ai`, `omicall-callbot-flow`, `omicall-chatbot-gen-ai`, `omicall-omiflow`, `omicall-crm-config`, `omicall-pbx-config`, `omicall-ai-insight`.
 
@@ -129,7 +129,7 @@ Tên công cụ đầy đủ tuỳ client, ví dụ Claude Code dùng `mcp__<tê
 - **Gọi một skill là cập nhật cả bộ**: bước đầu tiên của mọi skill là chạy `scripts/self_update.py`, tối đa 1 lần mỗi giờ cho cả bộ (`--force` để kiểm ngay). Mốc giờ ghi trước khi `git pull` (kể cả khi pull lỗi), pull chờ tối đa 30 giây (cả lượt tối đa ~50 giây), nên mất mạng không làm mỗi lần nạp skill chờ lâu. Subagent và chế độ hỏi đáp bỏ qua bước này (`--subagent` hoặc `OMI_SUBAGENT=1`).
   - Cài theo Bước 3 (junction/symlink vào bản git clone): `git pull` cả repo, báo mọi skill vừa đổi phiên bản, nhắc đọc lại SKILL.md nếu vừa đổi.
   - **Skill mới** thêm vào repo: mặc định chỉ báo. Khi bạn đồng ý, agent chạy lại với `--link` để tạo junction/symlink trong thư mục skill của agent (`~/.claude/skills`, `~/.agents/skills`, `~/.gemini/skills`, `~/.codex/skills`); mở phiên mới để thấy. Đường dẫn trỏ vào skill đã bỏ: chỉ cảnh báo, không xoá.
-  - Cài bằng cách chép tay: mặc định chỉ báo khi có bản mới. Với `--link` (bạn đồng ý): clone cả repo về `~/omicall-skill`, chuyển thư mục chép tay sang `~/.cache/omicall-skill/backup/` (không xoá) rồi thay bằng đường dẫn vào bản clone. Máy không có git: chỉ báo khi có bản mới.
+  - Cài bằng cách chép tay (kể cả máy không có git): khi GitHub có bản mới hơn, script tải bản zip nhánh main và thay mọi skill chép tay có bản mới hơn. Bản cũ chuyển sang `~/.cache/omicall-skill/backup/<skill>-zip-<giờ>` (giữ 3 bản gần nhất); `credentials.md`, `tok.txt`, `*.token` của máy được giữ. Với `--link` (bạn đồng ý) trên máy có git: clone cả repo về `~/omicall-skill`, chuyển thư mục chép tay sang backup (không xoá) rồi thay bằng đường dẫn vào bản clone.
 - Cập nhật tay: `cd omicall-skill && git pull`.
 - Phiên bản từng skill nằm ở file `VERSION` (dạng MAJOR.MINOR.PATCH); lịch sử ở [CHANGELOG.md](CHANGELOG.md); mỗi bản có tag `<tên skill>/v<phiên bản>`.
 - Quay về bản cũ của một skill: `git checkout omicall-omiflow/v1.4.0 -- omicall-omiflow` (thay tên skill và phiên bản).

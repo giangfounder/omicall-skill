@@ -11,9 +11,12 @@
 - Skill mới trong repo chưa có trong thư mục skill của agent (`~/.claude/skills`, `~/.agents/skills`, `~/.gemini/skills`,
   `~/.codex/skills`, thư mục chứa skill đang gọi): mặc định CHỈ BÁO. Chỉ tạo junction/symlink khi có `--link`
   (agent thêm cờ này sau khi user đồng ý). Đường dẫn trỏ vào thư mục không còn tồn tại: chỉ cảnh báo, không xoá.
-- Skill chép tay (không phải git clone): mặc định chỉ so `VERSION` với GitHub và báo. Với `--link` (user đồng ý):
-  clone cả repo về `~/omicall-skill` (đã có thì pull), CHUYỂN thư mục chép tay sang `~/.cache/omicall-skill/backup/`
-  (không xoá) rồi thay bằng junction/symlink vào bản clone. Máy không có git: chỉ báo.
+- Skill chép tay (không phải git clone, kể cả máy không có git): so `VERSION` của skill đang gọi (và `--skill`) với
+  GitHub; mới hơn thì tải bản zip nhánh main (không cần git) và thay MỌI skill chép tay cạnh nó có bản mới hơn: bản cũ
+  chuyển sang `~/.cache/omicall-skill/backup/<skill>-zip-<giờ>` (giữ 3 bản gần nhất), `credentials.md`, `tok.txt`,
+  `*.token` của máy được chép sang bản mới. Với `--link` (user đồng ý), máy có git: clone cả repo về `~/omicall-skill`
+  (đã có thì pull), CHUYỂN thư mục chép tay sang backup (không xoá) rồi thay bằng junction/symlink vào bản clone;
+  máy không có git: thêm cả skill mới trong zip chưa cài.
 - Không cập nhật được (mất mạng, có sửa đổi chưa commit...): báo lý do, vẫn cho làm tiếp với bản hiện có.
 - Mốc kiểm tra ghi sau MỌI lần thử (kể cả khi lỗi): trong 1 giờ sau đó mọi skill OMI bỏ qua, không gọi mạng
   (thêm `--force` để kiểm tra lại). Tránh mỗi lần nạp skill (kể cả từng subagent) lại chờ fetch (pull tối đa 30 giây).
@@ -23,6 +26,7 @@ Không sửa nội dung, không commit trong repo skill. Dòng cuối luôn là 
 `--help` chỉ in hướng dẫn (không gọi git hay mạng); tham số lạ -> exit 2; thư mục không có VERSION (ví dụ shared/) -> exit 2.
 """
 import argparse
+import io
 import os
 import re
 import shutil
@@ -30,6 +34,7 @@ import subprocess
 import sys
 import time
 import urllib.request
+import zipfile
 from pathlib import Path
 
 REPO = "https://github.com/giangfounder/omicall-skill"
@@ -43,6 +48,10 @@ GIT_LOCAL = 5  # rev-parse/diff chạy cục bộ
 GIT_PULL = 30  # pull qua mạng; chờ xấu nhất 5+5+30+5+5 = 50 giây (150 giây trước 11/2026)
 CLONE_HOME = Path.home() / "omicall-skill"  # nơi tự clone khi skill đang là bản chép tay
 PREFIX = "omicall-"
+ZIP_URL = "https://codeload.github.com/giangfounder/omicall-skill/zip/refs/heads/main"  # bản chép tay, không cần git
+ZIP_TIMEOUT = 30
+ZIP_MAX = 50 * 2**20
+LOCAL_FILES = {"credentials.md", "tok.txt"}  # file chỉ có trên máy, giữ lại khi thay bản chép tay
 
 
 def run(args, timeout=60):
@@ -328,28 +337,122 @@ def adopt_copy():
     return True
 
 
-def report_remote_only():
-    old = version()
-    remote = remote_version()
-    if remote is None:
-        print(f"Không kiểm tra được bản mới (không có git, không tải được VERSION từ GitHub). Đang dùng {NAME} {old}.")
-    elif as_tuple(remote) > as_tuple(old):
-        print(f"CÓ BẢN MỚI {NAME} {remote} (đang dùng {old}). Máy chưa có git nên không tự kéo được.")
-        print(f"Báo user cài git rồi gọi lại skill (skill sẽ tự clone {REPO}), hoặc cài theo README."
-              " Nếu user muốn làm tiếp ngay thì dùng bản hiện có.")
-    elif as_tuple(remote) < as_tuple(old):
-        print(f"{NAME} trên máy ({old}) mới hơn GitHub ({remote}) — bản gốc đang chỉnh, chưa đẩy lên.")
-    else:
-        print(f"{NAME} đang ở bản mới nhất: {old}")
-    return remote is not None
+def download_zip(dest):
+    """Tải bản zip nhánh main (không cần git), giải nén riêng các thư mục omicall-* vào `dest`; trả thư mục gốc."""
+    with urllib.request.urlopen(ZIP_URL, timeout=ZIP_TIMEOUT) as r:
+        data = r.read(ZIP_MAX + 1)
+    if len(data) > ZIP_MAX:
+        raise OSError(f"bản zip lớn hơn {ZIP_MAX // 2**20} MB")
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        for m in z.infolist():
+            parts = Path(m.filename).parts
+            if m.filename.startswith(("/", "\\")) or ".." in parts or ":" in m.filename:
+                raise OSError(f"đường dẫn lạ trong zip: {m.filename}")
+            if len(parts) > 1 and parts[1].startswith(PREFIX):
+                z.extract(m, dest)
+    roots = [p for p in Path(dest).iterdir() if p.is_dir()]
+    if len(roots) != 1:
+        raise OSError("bản zip không đúng cấu trúc repo")
+    return roots[0]
 
 
-def report_called_remote(called):
-    """Bản chép tay: so VERSION của từng skill sắp gọi với GitHub."""
-    for n in called:
-        old, remote = read_version(SKILL_DIR.parent / n), remote_version(n)
-        if old and remote and as_tuple(remote) > as_tuple(old):
-            print(f"CÓ BẢN MỚI {n} {remote} (đang dùng {old}): báo user; đồng ý thì chạy lại với --force --link.")
+def keep_local(old, new):
+    """Chép file chỉ có trên máy (credentials.md thật, token) từ bản cũ sang bản mới."""
+    for f in old.rglob("*"):
+        if f.is_file() and (f.name in LOCAL_FILES or f.suffix == ".token"):
+            t = new / f.relative_to(old)
+            t.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(f, t)
+
+
+def prune_backups(n, keep=3):
+    try:
+        olds = sorted(p for p in (CACHE / "backup").iterdir() if p.name.startswith(f"{n}-zip-"))
+    except OSError:
+        return
+    for p in olds[:-keep]:
+        shutil.rmtree(p, ignore_errors=True)
+
+
+def replace_from_zip(top, d, add_new=False):
+    """Thay thư mục chép tay omicall-* trong `d` bằng bản trong `top` khi bản đó mới hơn; bản cũ chuyển sang backup.
+    Trả (trước, sau, đã thêm, cảnh báo, skill có SKILL.md đổi)."""
+    before, after, added, warns, md = {}, {}, [], [], []
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    for n, v in repo_skills(top).items():
+        dst = Path(d) / n
+        if not dst.exists():
+            if add_new:
+                try:
+                    shutil.move(str(Path(top) / n), str(dst))
+                    added.append(str(dst))
+                except OSError as e:
+                    warns.append(f"không thêm được {dst}: {e}")
+            continue
+        old = read_version(dst)
+        if not dst.is_dir() or is_link(dst) or (old and as_tuple(v) <= as_tuple(old)):
+            continue
+        bak = CACHE / "backup" / f"{n}-zip-{stamp}"
+        try:
+            bak.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(dst), str(bak))
+        except OSError as e:
+            if not dst.exists() and bak.exists():
+                shutil.move(str(bak), str(dst))
+            warns.append(f"không thay được {dst} ({e}); giữ bản {old}")
+            continue
+        try:
+            shutil.move(str(Path(top) / n), str(dst))
+            keep_local(bak, dst)
+        except OSError as e:
+            shutil.rmtree(dst, ignore_errors=True)
+            shutil.move(str(bak), str(dst))
+            warns.append(f"không chép được bản mới vào {dst} ({e}); đã trả lại bản {old}")
+            continue
+        before[n], after[n] = old or "chưa có", v
+        try:
+            if (bak / "SKILL.md").read_bytes() != (dst / "SKILL.md").read_bytes():
+                md.append(n)
+        except OSError:
+            md.append(n)
+        prune_backups(n)
+    return before, after, added, warns, md
+
+
+def update_from_zip(called, add_new=False):
+    """Bản chép tay (máy không có git hoặc chưa --link): so VERSION với GitHub, mới hơn thì tải zip và thay."""
+    d = SKILL_DIR.parent
+    names = [NAME, *called]
+    local = {n: read_version(d / n) for n in names}
+    remote = {n: remote_version(n) for n in names if local[n]}
+    newer = [n for n, r in remote.items() if r and as_tuple(r) > as_tuple(local[n])]
+    if not newer:
+        r, old = remote.get(NAME), local[NAME]
+        if r is None:
+            print(f"Không kiểm tra được bản mới (không tải được VERSION từ GitHub). Đang dùng {NAME} {old}.")
+        elif as_tuple(r) < as_tuple(old):
+            print(f"{NAME} trên máy ({old}) mới hơn GitHub ({r}) — bản gốc đang chỉnh, chưa đẩy lên.")
+        else:
+            print(f"{NAME} đang ở bản mới nhất: {old}")
+        return
+    tmp = CACHE / f"dl-{os.getpid()}"
+    try:
+        shutil.rmtree(tmp, ignore_errors=True)
+        tmp.mkdir(parents=True)
+        before, after, added, warns, md = replace_from_zip(download_zip(tmp), d, add_new)
+    except Exception as e:  # mạng, zip hỏng, quyền ghi: không chặn việc chính
+        print(f"CÓ BẢN MỚI ({', '.join(f'{n} {remote[n]}' for n in newer)}) nhưng không tải được từ GitHub: {e}."
+              " Báo user lý do rồi làm tiếp với bản hiện có.")
+        return
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    if after:
+        print("ĐÃ CẬP NHẬT bộ skill OMI (tải zip từ GitHub, bản cũ ở " f"{CACHE / 'backup'}):")
+        print("\n".join(version_changes(before, after)))
+    for n in md:
+        if n in names:
+            print(f"SKILL.md ĐÃ THAY ĐỔI ({n}): đọc lại {d / n / 'SKILL.md'} từ đĩa trước khi làm tiếp (bản đã nạp là bản cũ).")
+    report_links(added, warns)
 
 
 def print_called(called):
@@ -400,11 +503,11 @@ def main(argv=None):
     else:
         ok = adopt_copy() if a.link else None
         if ok is None:
-            report_remote_only()
-            report_called_remote(called)
+            update_from_zip(called, add_new=a.link)
             if not a.link:
-                print("Skill đang là bản chép tay. Muốn tự cập nhật về sau: hỏi user, đồng ý thì chạy lại với "
-                      "--force --link (clone repo về ~/omicall-skill, chuyển bản chép tay sang backup, tạo đường dẫn).")
+                print("Skill đang là bản chép tay (tự cập nhật bằng bản zip từ GitHub). Máy có git và muốn chuyển sang "
+                      "git clone: hỏi user, đồng ý thì chạy lại với --force --link (clone repo về ~/omicall-skill, "
+                      "chuyển bản chép tay sang backup, tạo đường dẫn).")
     final = read_version(SKILL_DIR) or read_version(SKILL_DIR.parent / NAME) or "chưa có"
     print_called(called)
     print(f"SKILL_VERSION={NAME} {final}")

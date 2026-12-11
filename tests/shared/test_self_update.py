@@ -205,13 +205,78 @@ class TestSelfUpdateMain(unittest.TestCase):
                            ["omicall-moi/SKILL.md"], self.tmp / "repo", ["omicall-moi"])
         self.assertIn("SKILL.md ĐÃ THAY ĐỔI (omicall-moi)", buf.getvalue())
 
-    def test_copy_install_checks_called_skill_remote(self):
+    def copy_install(self, remote):
         def fake_run(args, timeout=60):
             return (128, "", "") if "--show-toplevel" in args else (0, "", "")
         self.su.run = fake_run
-        self.su.remote_version = lambda name=None: "9.0.0" if name == "omicall-moi" else "1.0.0"
+        self.su.remote_version = lambda name=None: remote.get(name or self.su.NAME)
+        (self.tmp / "repo" / "omicall-moi" / "SKILL.md").write_text("cũ", encoding="utf-8")
+        cred = self.tmp / "repo" / "omicall-moi" / "references" / "credentials.md"
+        cred.parent.mkdir()
+        cred.write_text("bản thật trên máy", encoding="utf-8")
+
+    def fake_zip(self, dest):
+        top = Path(dest) / "omicall-skill-main"
+        for n, v, md in (("omicall-a", "1.0.0", "a"), ("omicall-moi", "9.0.0", "mới"), ("omicall-them", "1.0.0", "t")):
+            (top / n / "references").mkdir(parents=True)
+            (top / n / "VERSION").write_text(v, encoding="utf-8")
+            (top / n / "SKILL.md").write_text(md, encoding="utf-8")
+            (top / n / "references" / "credentials.md").write_text("mẫu", encoding="utf-8")
+        return top
+
+    def test_copy_install_updates_from_zip_without_git(self):
+        self.copy_install({"omicall-a": "1.0.0", "omicall-moi": "9.0.0"})
+        self.su.download_zip = self.fake_zip
         code, out = self.out(["--skill", "omicall-moi"], {"OMI_SUBAGENT": ""})
-        self.assertIn("CÓ BẢN MỚI omicall-moi 9.0.0 (đang dùng 0.1.0)", out)
+        moi = self.tmp / "repo" / "omicall-moi"
+        self.assertIn("omicall-moi: 0.1.0 -> 9.0.0", out)
+        self.assertIn("SKILL.md ĐÃ THAY ĐỔI (omicall-moi)", out)
+        self.assertIn("CALLED_SKILL=omicall-moi 9.0.0", out)
+        self.assertEqual((moi / "references" / "credentials.md").read_text(encoding="utf-8"), "bản thật trên máy")
+        baks = list((self.su.CACHE / "backup").iterdir())
+        self.assertEqual([b.name.split("-zip-")[0] for b in baks], ["omicall-moi"])
+        self.assertEqual((baks[0] / "VERSION").read_text(encoding="utf-8"), "0.1.0")
+        self.assertFalse((self.tmp / "repo" / "omicall-them").exists(), "skill mới chỉ thêm khi có --link")
+        self.assertFalse(list(self.su.CACHE.glob("dl-*")), "thư mục tải tạm phải được xoá")
+
+    def test_copy_install_download_fails_keeps_current(self):
+        self.copy_install({"omicall-a": "2.0.0"})
+        def boom(dest):
+            raise OSError("mất mạng")
+        self.su.download_zip = boom
+        code, out = self.out([], {"OMI_SUBAGENT": ""})
+        self.assertIn("không tải được từ GitHub: mất mạng", out)
+        self.assertTrue(out.strip().endswith("SKILL_VERSION=omicall-a 1.0.0"), out)
+
+    def test_copy_install_up_to_date_no_download(self):
+        self.copy_install({"omicall-a": "1.0.0"})
+        self.su.download_zip = lambda dest: self.fail("không được tải khi không có bản mới")
+        code, out = self.out([], {"OMI_SUBAGENT": ""})
+        self.assertIn("đang ở bản mới nhất", out)
+
+    def test_download_zip_rejects_bad_paths(self):
+        import io
+        import zipfile
+        from unittest import mock
+        for bad in ("omicall-skill-main/omicall-a/../../x", "/etc/x", "C:/x"):
+            buf = io.BytesIO()
+            with zipfile.ZipFile(buf, "w") as z:
+                z.writestr(bad, "x")
+            resp = mock.MagicMock()
+            resp.__enter__.return_value.read.return_value = buf.getvalue()
+            with mock.patch.object(self.su.urllib.request, "urlopen", return_value=resp):
+                with self.assertRaises(OSError):
+                    self.su.download_zip(self.tmp / "dl")
+
+    def test_prune_keeps_last_three(self):
+        for i in range(5):
+            (self.su.CACHE / "backup" / f"omicall-a-zip-2026120{i}").mkdir(parents=True)
+        (self.su.CACHE / "backup" / "omicall-a-20261101").mkdir()  # backup của --link: không đụng
+        self.su.prune_backups("omicall-a")
+        left = sorted(p.name for p in (self.su.CACHE / "backup").iterdir())
+        self.assertEqual(left, ["omicall-a-20261101", "omicall-a-zip-20261202", "omicall-a-zip-20261203",
+                                "omicall-a-zip-20261204"])
+
 
 if __name__ == "__main__":
     unittest.main()
