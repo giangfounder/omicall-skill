@@ -13,7 +13,7 @@ Hai chế độ của `scripts/webcall_test.py`:
 | `sipRealm` | `--domain` | Realm SIP của tenant | Tên tenant, phần trước `.omicrm.io` (ví dụ `abc` khi domain là `<tên>.omicrm.io` với tên = `abc`). Đăng ký báo sai mật khẩu dù mật khẩu đúng → realm có thể khác tên domain: Cần xác nhận với quản trị tổng đài. |
 | `sipUser` | `--ext` | Số máy nhánh dùng làm "điện thoại" gọi đi | MCP `list_extensions` / `get_extension`. **Kết quả `list_extensions` có trường `password` (mật khẩu SIP dạng chữ thường): không in, không ghi log, không chép vào báo cáo; chỉ lấy `sip_user`, `enabled`, `full_name`.** Nên dùng một máy nhánh riêng cho kiểm thử, không dùng máy của nhân viên đang trực (trang đăng ký máy nhánh này trên trình duyệt, cuộc gọi đến máy đó có thể đổ về trang). |
 | `sipPassword` | (kho bí mật) | Mật khẩu SIP của máy nhánh, **không phải** mật khẩu đăng nhập OMI | Trang quản lý máy nhánh của tenant hoặc quản trị tổng đài. User tự nhập một lần bằng `webcall_test.py setup` (ô ẩn, lưu vào Windows Credential Manager / Keychain / keyring); hoặc biến môi trường `OMI_SIP_PASSWORD`. Agent không nhận mật khẩu qua chat, không ghi vào file trong skill, repo hay báo cáo. |
-| `phoneNumber` | `--number` | Số mà trang gọi tới | Hotline có định tuyến cuộc gọi vào đúng kịch bản cần thử (MCP `list_hotlines` / `get_hotline`, `tenant_context.json` mục `hotlines`, `existing_artefacts[].hotline_attached`). Gắn hotline vào kịch bản chỉ làm khi user đồng ý. Số 2–7 chữ số được SDK coi là gọi nội bộ (máy nhánh); gọi thẳng vào kịch bản mà không qua hotline: Cần xác nhận. |
+| `phoneNumber` | `--number` | Số mà trang gọi tới | Hotline có định tuyến cuộc gọi vào đúng kịch bản cần thử (MCP `list_hotlines` / `get_hotline`, `tenant_context.json` mục `hotlines`, `existing_artefacts[].hotline_attached`). Gắn hotline vào kịch bản chỉ làm khi user đồng ý. Số 2–7 chữ số được SDK coi là gọi nội bộ (máy nhánh). Không có hotline trỏ sẵn, hoặc hotline đang chạy thật: dùng máy lẻ của một kịch bản tổng đài thử (mục 2a). |
 | `sdkVersion` | `--sdk-version` | Phiên bản file `https://cdn.omicrm.com/sdk/web/<ver>/core.min.js` | Mặc định `3.0.35` (đã chạy thử). Danh sách phiên bản: `https://api.omicall.com/sdk/web-sdk/v3-changelog`. |
 | `botName` | `--bot-name` | Tên hiện trên trang và trong phụ đề | Tuỳ ý, ví dụ tên kịch bản. |
 | (plan) | `--plan` | Các câu khách cho chế độ `auto` | Tự soạn từ ca kiểm thử của kịch bản, mục 3. |
@@ -24,9 +24,16 @@ Script ghi các trường trên vào `config.json` trong thư mục chạy (ở 
 ## 2. Điều kiện để gọi được
 
 - Gói dịch vụ có tính năng gọi trên web (`direct_call_on_web_app`) và máy nhánh được phép kết nối từ web; thiếu → SDK trả `Feature not available` hoặc `Dont have permission to call`.
-- Kịch bản đã **xuất bản** và hotline ở `--number` đang trỏ vào nó (bản nháp không chạy khi gọi vào).
+- Kịch bản đã **xuất bản** và số ở `--number` (hotline hoặc máy lẻ của kịch bản tổng đài thử, mục 2a) đang trỏ vào nó (bản nháp không chạy khi gọi vào).
 - Google Chrome 135+ (phụ đề lời bot cần `SpeechRecognition.start(track)`; bản cũ chỉ chép được lời khách). Nhận dạng chạy trên máy chủ Google: cần mạng, chữ có thể khác bản STT của OMI. Browser pane của Claude desktop **không dùng được** (chặn micro, không có nhận dạng giọng của Google, lỗi `network`).
 - `pip install websocket-client edge-tts`. Đăng ký SIP chạy được từ `localhost` (không vướng CORS).
+
+### 2a. Gọi thử qua máy lẻ của kịch bản tổng đài thử [đã kiểm 12/2026]
+
+Hotline đang chạy thật thì không đụng. Thay vào đó tạo một kịch bản tổng đài thử chỉ chứa callbot cần thử (thao tác ghi: cần user duyệt):
+1. `POST pbx/call_script/add`, body `{"script_name":"<tên thử>","enable_criteria":false,"criterias":[],"scripts":[{"order":0,"action_type":"Callbot","action_id":"<id bản callbot mới nhất>","callbot_script_uuid":"<uuid>"}]}` → phản hồi `status_code 9999` kèm `extension` 7 chữ số.
+2. `webcall_test.py auto ... --number <extension>` (hoặc `open`).
+3. Thử xong xoá kịch bản tổng đài thử (cách xoá: skill `omicall-pbx-config`).
 
 ## 3. plan.json cho chế độ auto
 
@@ -90,6 +97,7 @@ Với từng ca, so phụ đề `results/<id>.txt` với thiết kế kịch b�
 | `Dont have permission to call` / `Feature not available` | Gói hoặc máy nhánh chưa được phép gọi trên web (mục 2). |
 | `Bot không nhấc máy trong 45 giây` | Hotline chưa trỏ vào kịch bản, kịch bản chưa xuất bản, hoặc số sai. |
 | Có tiếng nhưng không có phụ đề lời bot | Chrome cũ hơn 135, hoặc đang chạy trong browser pane. |
+| Còn tiến trình Chrome của profile `omicall-webcall-chrome` chạy ngầm | Script đóng Chrome do nó tự mở khi kết thúc, Ctrl+C hoặc SIGTERM/SIGBREAK; tiến trình bị giết cứng (ví dụ dừng tác vụ từ ngoài) thì không kịp dọn. Lần chạy sau thấy cổng 9223 còn mở sẽ dùng lại Chrome đó và không đóng nó. Dọn tay: đóng cửa sổ Chrome kiểm thử, hoặc kết thúc các tiến trình `chrome` có `--user-data-dir` chứa `omicall-webcall-chrome`. |
 | Lời khách bị gộp nhiều lượt vào một dòng | Đã xử lý: câu nháp kẹt quá 3 giây được chốt và mở phiên nhận dạng mới. Còn gặp thì xem `events` để biết thời điểm từng lượt. |
 
 ## 7. Bộ ca kiểm thử cho vòng lặp (gọi thử, sửa, gọi lại)

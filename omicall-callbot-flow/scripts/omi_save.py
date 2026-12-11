@@ -124,6 +124,19 @@ def summary_diff(a, b, keys=SUMMARY_KEYS):
     return out
 
 
+def _same_num(a, b):
+    """Số và chuỗi số cùng giá trị float (builder gửi 1300.0, GET trả "1300.0"). Bool không tính là số; hai chuỗi
+    vẫn so nguyên văn (giữ khác biệt "0912" / "912")."""
+    if isinstance(a, str):
+        a, b = b, a
+    if isinstance(a, bool) or not isinstance(a, (int, float)) or not isinstance(b, str):
+        return False
+    try:
+        return float(a) == float(b)
+    except ValueError:
+        return False
+
+
 def field_diff(sent, got, prefix='', out=None, limit=40):
     out = [] if out is None else out
     if len(out) >= limit:
@@ -141,7 +154,7 @@ def field_diff(sent, got, prefix='', out=None, limit=40):
             out.append('%s: gửi %d phần tử, GET %d' % (prefix.rstrip('.'), len(sent), len(got)))
         for i, (x, y) in enumerate(zip(sent, got)):
             field_diff(x, y, '%s%d.' % (prefix, i), out, limit)
-    elif sent != got:
+    elif sent != got and not _same_num(sent, got):
         out.append('%s: gửi %s, GET %s' % (prefix.rstrip('.'), json.dumps(sent, ensure_ascii=False)[:60],
                                           json.dumps(got, ensure_ascii=False)[:60]))
     return out

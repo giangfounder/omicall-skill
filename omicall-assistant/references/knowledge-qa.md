@@ -20,8 +20,16 @@ Dùng khi user **hỏi** về OMICall/OMICRM (có tính năng gì, làm thế n�
 | Callbot Gen AI (SmartAgent): ý định, thu thập, gọi API, RAG, chuyển máy, gọi thử | `omicall-callbot-gen-ai` | `references/playbook.md`, `agent-config-guide.md`, `voice-rules.md` |
 | Callbot kịch bản cố định (cây hội thoại, ý định, dữ liệu huấn luyện) | `omicall-callbot-flow` | `references/playbook.md`, `data-rules.md` |
 | Câu hỏi chung, nhiều mảng | tra `system-model.md` mục 2 để tách, rồi gọi từng skill | |
+| Kịch bản này làm callbot cố định (NORMAL) hay Gen AI (SmartAgent) | gọi cả `omicall-callbot-flow` và `omicall-callbot-gen-ai` (hỏi đáp), so theo 4 tiêu chí dưới bảng | |
 
-Câu hỏi về giá, gói, hợp đồng, cam kết hỗ trợ, pháp lý, bảo mật doanh nghiệp (SSO, sao lưu, chứng chỉ): skill không có nguồn → trả lời theo quy tắc 3, ghi "cần bộ phận kinh doanh/sản phẩm xác nhận".
+Chọn loại callbot (trả lời bằng bảng "tình huống → cách xử lý → đáp ứng"):
+- (a) Số tình huống ở mỗi bước: NORMAL nên gom còn khoảng 12–15 nhánh, vì mỗi ý định/thực thể cần ≥ 200 câu huấn luyện và mỗi lần nạp thì kho tri thức dùng chung phải huấn luyện lại.
+- (b) Bắt buộc đọc đúng nguyên văn: nghiêng về NORMAL.
+- (c) Khách hay nói gộp nhiều ý trong một câu: NORMAL chỉ bắt được 1 ý mỗi lượt.
+- (d) Việc ngoài kịch bản (gửi Zalo/ZNS, báo nhân viên, gọi lại N lần, hẹn gọi lại): cả hai loại đều làm bằng OMIFlow hoặc cấu hình chiến dịch.
+Cần xác nhận: tiêu chí rút từ tài liệu skill, chưa đo thực tế chi phí, độ trễ hay độ chính xác.
+
+Câu hỏi về giá, gói, hợp đồng, cam kết hỗ trợ, pháp lý, bảo mật doanh nghiệp (SSO, sao lưu, chứng chỉ), yêu cầu thiết bị và hạ tầng phía khách (cấu hình máy, băng thông, jitter, mất gói, domain/IP/port SIP-RTP-STUN, IP Phone hỗ trợ): skill không có nguồn → trả lời theo quy tắc 3, ghi "cần bộ phận kinh doanh/sản phẩm xác nhận". Không điền ngưỡng VoIP chung (ví dụ jitter < 30 ms, 100 kbps/cuộc, G.711) vào tài liệu gửi khách, kể cả khi ghi "khuyến nghị": để ô "[kỹ thuật OMI cung cấp]"; nguồn hợp lệ là tài liệu của OMI do user cung cấp. [đã kiểm 12/2026]
 
 ## 3. Quy trình trả lời (hiện từng bước cho user)
 1. **Tách câu hỏi**: liệt kê ý cần trả lời và skill sẽ tra cho từng ý. Hiện cho user:
@@ -29,7 +37,7 @@ Câu hỏi về giá, gói, hợp đồng, cam kết hỗ trợ, pháp lý, bả
    > 1. <ý 1> → skill <tên skill>
    > 2. <ý 2> → skill <tên skill>
    > Cần anh/chị: <"không" nếu chỉ đọc tài liệu; "cho domain" nếu cần xem hệ thống thật mà chưa có domain>
-2. **Gọi từng skill** (câu hỏi chạm từ 3 mảng trở lên: giao subagent chỉ đọc chạy song song theo `orchestration.md` mục 6, rồi gộp): trước mỗi lần gọi báo "Bước <n>/<tổng>: gọi skill <tên> để tra <ý>". Gọi bằng công cụ Skill (client không có thì đọc `<thư mục skill>/../<tên skill>/SKILL.md` và reference ở bảng mục 2). Chỉ đọc phần liên quan; không chạy bước ghi của skill con.
+2. **Gọi từng skill** (tìm chữ trên nhiều skill: các thư mục `~/.claude/skills/omicall-*` có thể là junction/symlink, Grep và `grep -r` không đi theo nên trả rỗng dù tài liệu có chữ đó → grep trên thư mục thật `<thư mục skill>/..`, hoặc `grep -R`/`find -L … | xargs grep`; lần tìm đầu rỗng chưa có nghĩa là "tài liệu không có" [đã kiểm 12/2026]; câu hỏi chạm từ 3 mảng trở lên: giao subagent chỉ đọc chạy song song theo `orchestration.md` mục 6, rồi gộp): trước mỗi lần gọi báo "Bước <n>/<tổng>: gọi skill <tên> để tra <ý>". Gọi bằng công cụ Skill (client không có thì đọc `<thư mục skill>/../<tên skill>/SKILL.md` và reference ở bảng mục 2). Chỉ đọc phần liên quan; không chạy bước ghi của skill con.
 3. **Báo kết quả mỗi bước một dòng**: "Xong bước <n>: <tìm thấy / không thấy trong tài liệu>".
 4. **Cần xem tài khoản thật** (ví dụ tenant đã bật kênh nào): chưa có domain thì hỏi domain; có rồi thì đọc luôn, không cần duyệt (`plan-and-approval.md`, quy tắc **Đọc**). Đăng nhập theo `conversation.md` mục 1, chỉ dùng lệnh đọc, ít lần tải trang.
 5. **Trả lời** theo mẫu mục 4.

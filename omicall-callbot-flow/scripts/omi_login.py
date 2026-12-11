@@ -7,6 +7,7 @@
   python omi_login.py status --domain <domain>
   python omi_login.py forget --domain <domain>
   python omi_login.py serve  --domain <domain>          # lệnh khởi động server MCP (client gọi, không chạy tay)
+  python omi_login.py call   --domain <domain> <tool> '<json args>'   # gọi một công cụ MCP CHỈ ĐỌC, in JSON
 
 ensure : AGENT chạy đầu mỗi việc. Token dùng được → in {"ok":true}. Đã cất thông tin → tự đăng nhập lại.
          Chưa có → in {"ok":false,"need":"setup","command":"<lệnh setup>"} (exit 3) để agent mở terminal cho user.
@@ -32,6 +33,10 @@ serve  : đọc kho bí mật rồi chạy gói MCP của domain (stdio đi th�
          accounts.json trường `mcp` để serve dùng. Chưa có thì serve chạy omicall-mcp. Mỗi domain một
          thư mục phiên riêng (USERPROFILE/HOME = ~/.omicall-mcp/servers/<domain>) vì gói MCP lấy tenant từ
          session.json và ghi đè tenant khai báo: dùng chung một file thì mọi server chạy nhầm cùng một tenant.
+call   : gọi một công cụ MCP của domain qua stdio (như serve) khi phiên agent chưa nạp `OMICall-<domain>` (MCP chỉ
+         nạp lúc mở phiên). Chỉ công cụ đọc: tên bắt đầu `list_`/`get_`/`search_`/`count_`, trừ công cụ trả token
+         hay thông tin SIP; tool khác -> exit 2. In JSON {domain, tool, is_error, result}, đã che mọi trường tên chứa
+         password/token/secret và chuỗi dạng JWT. Exit 0 xong; 1 công cụ báo lỗi hoặc chưa cất thông tin đăng nhập.
 
 Phiên tách riêng (11/2026): login/ensure ghi phiên vào thư mục của phiên Claude Code hiện tại
 (omi_session.session_home(), theo CLAUDE_CODE_SESSION_ID); không có khoá phiên thì dùng file chung cũ.
@@ -393,6 +398,16 @@ def _register_claude(name, cmd):
     return True, 'ghi trực tiếp ~/.claude.json (bản lưu .bak-omi)'
 
 
+def _codex_hint(name, cmd):
+    """Không có lệnh `codex` nhưng có ~/.codex/config.toml (ứng dụng ChatGPT/Codex): hướng dẫn thêm tay, không tự ghi."""
+    cfg = os.path.join(os.path.expanduser('~'), '.codex', 'config.toml')
+    if not os.path.exists(cfg):
+        return None
+    return ('BỎ QUA đăng ký Codex: không có lệnh `codex` trên PATH. Thêm tay vào %s (không ghi mật khẩu), thoát hẳn '
+            'ứng dụng rồi mở phiên mới, gõ /mcp để kiểm:\n[mcp_servers.%s]\ncommand = "python"\nargs = %s'
+            % (cfg, name, json.dumps(cmd[1:])))
+
+
 def _register_codex(name, cmd):
     cli = shutil.which('codex')
     subprocess.run([cli, 'mcp', 'remove', name], capture_output=True)
@@ -408,9 +423,11 @@ def register(domain, client):
     if client in ('auto', 'claude') and (client == 'claude' or _claude_cli()
                                           or os.path.exists(os.path.expanduser('~/.claude.json'))):
         targets.append(('claude', _register_claude))
+    out = {}
     if client in ('auto', 'codex') and shutil.which('codex'):
         targets.append(('codex', _register_codex))
-    out = {}
+    elif client in ('auto', 'codex') and (hint := _codex_hint(name, cmd)):
+        out['codex'] = hint  # in ra ở cả terminal (setup) và form (setup --ui)
     for label, fn in targets:
         ok, msg = fn(name, cmd)
         out[label] = 'OK' if ok else 'LỖI: %s' % msg
@@ -739,12 +756,72 @@ def cmd_serve(a):
     return subprocess.call([_npx(), '-y', PACKAGES[mcp_kind(a.domain)][0]], env=env)
 
 
+READ_PREFIXES = ('list_', 'get_', 'search_', 'count_')
+CALL_DENY = ('token', 'password', 'secret', 'credential', 'pbx_info')  # công cụ trả token/SIP: không cho gọi qua call
+SECRET_KEY = re.compile(r'password|token|secret', re.I)
+JWT = re.compile(r'eyJ[\w-]+\.[\w-]+\.[\w-]+')
+MASK = '***'
+
+
+def call_allowed(tool):
+    return tool.startswith(READ_PREFIXES) and not any(w in tool.lower() for w in CALL_DENY)
+
+
+def mask_secrets(v):
+    """Che đệ quy mọi trường tên chứa password/token/secret và chuỗi dạng JWT."""
+    if isinstance(v, dict):
+        return {k: MASK if SECRET_KEY.search(str(k)) else mask_secrets(x) for k, x in v.items()}
+    if isinstance(v, list):
+        return [mask_secrets(x) for x in v]
+    if isinstance(v, str):
+        v = JWT.sub(MASK, v)
+        # văn bản không phải JSON: che `password: x`, `"token": "x"`, `secret=x`
+        return re.sub(r'(?i)(["\']?\w*(?:password|token|secret)\w*["\']?\s*[:=]\s*)("[^"]*"|\'[^\']*\'|[^\s,;}]+)',
+                      lambda m: m.group(1) + MASK, v)
+    return v
+
+
+def cmd_call(a):
+    if not call_allowed(a.tool):
+        print('Từ chối %s: call chỉ gọi công cụ đọc (%s), không gọi công cụ trả token/mật khẩu.'
+              % (a.tool, ', '.join(p + '*' for p in READ_PREFIXES)), file=sys.stderr)
+        return 2
+    try:
+        args = json.loads(a.args)
+    except ValueError as e:
+        print('Tham số JSON sai: %s' % e, file=sys.stderr)
+        return 2
+    if not isinstance(args, dict):
+        print('Tham số phải là một object JSON, ví dụ \'{"page": 1}\'.', file=sys.stderr)
+        return 2
+    home = omi_session.server_home(a.domain)  # cùng thư mục phiên với serve (server MCP thật của domain)
+    env = _mcp_env(a.domain, home=home)
+    if env is None:
+        print('Chưa có thông tin đăng nhập cho %s; chạy omi_login.py setup.' % a.domain, file=sys.stderr)
+        return 1
+    tenant_id = _accounts().get(a.domain, {}).get('tenant_id')
+    if tenant_id:
+        _drop_session_if_other_tenant(tenant_id, omi_session._session_path(home, a.domain))
+    mcp = _Mcp(env, PACKAGES[mcp_kind(a.domain)][0]).start()
+    try:
+        err, text = mcp.call(a.tool, args)
+    finally:
+        mcp.close()
+    try:
+        result = json.loads(text)
+    except ValueError:
+        result = text
+    print(json.dumps({'domain': a.domain, 'tool': a.tool, 'is_error': err, 'result': mask_secrets(result)},
+                     ensure_ascii=False, indent=2))
+    return 1 if err else 0
+
+
 def main(argv=None):
     if hasattr(sys.stdout, 'reconfigure'):
         sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
-    for name in ('ensure', 'setup', 'login', 'status', 'forget', 'serve'):
+    for name in ('ensure', 'setup', 'login', 'status', 'forget', 'serve', 'call'):
         s = sub.add_parser(name)
         s.add_argument('--domain', required=name != 'setup', help='domain tenant (phần trước .omicrm.io)')
         if name in ('setup', 'login'):
@@ -756,11 +833,14 @@ def main(argv=None):
             s.add_argument('--email')
             s.add_argument('--env', help='<TIỀN TỐ>_ENV của gói (thường không cần)')
             s.add_argument('--client', default='auto', choices=['auto', 'claude', 'codex', 'none'])
+        if name == 'call':
+            s.add_argument('tool', help='tên công cụ MCP chỉ đọc (list_/get_/search_/count_)')
+            s.add_argument('args', nargs='?', default='{}', help="tham số JSON, ví dụ '{\"page\": 1}'")
     a = ap.parse_args(argv)
     if a.domain:
         a.domain = omi_session._norm_domain(a.domain)
     return {'ensure': cmd_ensure, 'setup': cmd_setup, 'login': cmd_login, 'status': cmd_status,
-            'forget': cmd_forget, 'serve': cmd_serve}[a.cmd](a)
+            'forget': cmd_forget, 'serve': cmd_serve, 'call': cmd_call}[a.cmd](a)
 
 
 if __name__ == '__main__':

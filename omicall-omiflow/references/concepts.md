@@ -89,7 +89,7 @@ Cú pháp `{{ten_bien}}`, dùng được ở mọi ô nhập văn bản.
 - **Ghi chú**: chỉ hiển thị trên canvas, không có hiệu lực.
 
 ## 6. Nút Marketing và nút Trò chuyện
-- **Marketing**: SMS (theo nhà cung cấp SMS đã cấu hình), ZNS (cần OA liên kết + ESMS + template), Yêu cầu cuộc gọi ZCC (khách đồng ý thì OA gọi miễn phí trong 30 ngày), Email (nhà cung cấp email), Gọi tự động (kịch bản thường: lời chào, phím), CallBot (kịch bản AI), Viber Business. Người nhận: khách hàng, tuỳ chỉnh bằng biến, nhân viên, nhóm, hoặc nhân viên thoả điều kiện. Có điều kiện kiểm tra trạng thái gửi (SMS, ZNS, Email, AutoCall, Callbot, quyền gọi ZCC) để rẽ nhánh sau khi gửi.
+- **Marketing**: SMS (theo nhà cung cấp SMS đã cấu hình), ZNS (cần OA liên kết + ESMS + template), Yêu cầu cuộc gọi ZCC (khách đồng ý thì OA gọi miễn phí trong 30 ngày), Email (nhà cung cấp email), Gọi tự động (kịch bản thường: lời chào, phím), CallBot (kịch bản AI), Viber Business. Người nhận: khách hàng, tuỳ chỉnh bằng biến, nhân viên, nhóm, hoặc nhân viên thoả điều kiện. Có điều kiện kiểm tra trạng thái gửi (SMS, ZNS, Email, AutoCall, Callbot, quyền gọi ZCC) để rẽ nhánh sau khi gửi. Email Marketing có đính kèm file được không: Cần xác nhận (mở trình soạn mẫu email xem có nút đính kèm); đừng suy từ trường `embed_files` của nút Trò chuyện → Email SMTP (`EMAIL_SMTP_MESSAGE`), đó là nút khác. Cách an toàn: chèn link tải file vào nội dung.
 - **Trò chuyện**: dựng chatbot theo kênh. Loại tin hỗ trợ khác nhau theo kênh:
   - Facebook: văn bản, ảnh, âm thanh, video, file, thẻ;
   - Bình luận Facebook: văn bản, ảnh, video, thả like;

@@ -87,7 +87,7 @@ Trả về tối đa 10 dòng: key | trạng thái done/partial/blocked | id/uui
 - Hai lần duyệt (bảng ý định, file huấn luyện) giữ riêng, không gộp để chạy nhanh hơn.
 
 **omicall-callbot-gen-ai**
-- Nhiều kịch bản mới: khuôn trước. Có bản GET mẫu (`script_outline.py --save`) thì mỗi kịch bản một subagent dựng bằng `build_smartagent.py --new`; tenant chưa có kịch bản nào thì một subagent dựng bản đầu trên giao diện rồi mới dàn trải.
+- Nhiều kịch bản mới: khuôn trước. Có bản GET mẫu (`script_outline.py --save`) thì mỗi kịch bản một subagent dựng bằng `build_smartagent.py --new`; tenant chưa có kịch bản AI_AGENT nào thì một subagent dựng bản đầu theo thứ tự ở `api-reference.md` mục *Bài học tenant trống* (kịch bản tenant khác chỉ đọc khi user cho phép rõ ràng; không có thì ghép payload tay rồi `validate_smartagent.py --mode pre`), GET lại làm khuôn rồi mới dàn trải.
 - Tối ưu nhiều kịch bản có sẵn: mỗi kịch bản một tiến trình `optimize_script.py` chạy nền, thư mục ra riêng (script, không cần subagent), theo `optimize-existing.md`.
 - Tuần tự: flow webhook phải được user Xuất bản trước khi gắn URL vào kịch bản; mỗi lần lưu hoặc xuất bản kịch bản đổi id → lấy id mới nhất trước khi gắn vào hotline/phím.
 - Trong lúc chờ đăng nhập: soạn lời nhắc và lời thoại theo `voice-rules.md` offline.

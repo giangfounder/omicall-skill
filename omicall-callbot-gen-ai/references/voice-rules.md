@@ -6,6 +6,7 @@
 - Với callbot tiếng Việt, mọi câu khách nghe được — `instruction`, `start_call_instruction`, `CUSTOM_INTENT.data[].content` và `END_CALL.description/content` — phải viết bằng tiếng Việt tự nhiên, câu đầy đủ và ngắn.
 - Không để chữ viết tắt, mã nội bộ, dấu gạch chéo (trừ "anh/chị"), hoặc thuật ngữ kỹ thuật rút gọn xuất hiện trong lời thoại. Diễn giải đầy đủ bằng tiếng Việt; khi bắt buộc nêu tên riêng nước ngoài, thêm cách phiên âm để giọng đọc tự động phát âm rõ.
 - **Xưng hô**: bot xưng "em"; khi chưa biết khách là nam hay nữ thì gọi **"anh/chị"**; ngay khi xác định được (khách tự xưng "anh"/"chị", khách sửa cách gọi, tên đệm rõ giới tính như "Văn" hoặc "Thị") thì từ đó **chỉ gọi "anh" hoặc chỉ gọi "chị"**, nhất quán đến hết cuộc gọi. **Tuyệt đối không viết "anh hoặc chị"**: giọng đọc tự động đọc nguyên văn nghe rất máy móc. Mọi prompt có mục `# XƯNG HÔ` (mẫu bên dưới); câu cố định (`start_call_instruction`, `END_CALL`) dùng "anh/chị".
+- Cần xác nhận cách viết "anh/chị": đã có prompt chạy thật cấm mọi dấu gạch chéo và viết "anh chị", trong khi cũng dạy đọc "/" thành "xuyệt" trong địa chỉ. Trước khi chốt, gọi thử nghe giọng đọc tự động đọc "anh/chị" và "anh chị" trong `start_call_instruction`.
 - Đọc số điện thoại theo từng chữ số; diễn giải ngày, giờ, tiền và địa chỉ thư điện tử theo tiếng Việt tự nhiên.
 - Mô tả intent cũng dùng từ đầy đủ để mô hình nhận dạng ổn định và để người quản trị có thể đọc, kiểm tra dễ dàng. Không thay đổi nhãn phân loại chỉ để chuẩn hóa câu thoại nếu user đã loại trừ phạm vi đó.
 
@@ -46,7 +47,7 @@ Mọi câu em nói được chuyển thẳng thành giọng nói tiếng Việt,
 Áp dụng cả cho `start_call_instruction` và `END_CALL.content`: tự kiểm tra trước khi lưu, không còn chữ số, ký hiệu hay chữ viết tắt trong câu khách nghe. Kiểm tự động: `scripts/tts_lint.py` (cũng chạy trong `validate_smartagent.py`, mã X9).
 
 ## Lời chào bot GỌI RA nhắc lịch / thông báo (user chỉ định 16/11/2026; chưa gọi thử lại sau khi sửa)
-- Khác bot gọi vào: lời chào phải **báo luôn nội dung chính** (ai gọi, tên bé, ngày giờ, khoa, phòng, bác sĩ) và **lời nhờ xác nhận** trong cùng lượt đầu. Bản trước chào ngắn, chờ khách đáp rồi mới báo lịch; các cuộc gọi thử chỉ 17–20 giây, nhiều khả năng khách chưa nghe được lịch (chưa đọc được lời thoại để xác nhận).
-- Mẫu: "Dạ em là trợ lý tự động của Bệnh viện …, gọi nhắc lịch khám của bé {{tên bé}}. Bé có lịch khám ngày mai, {{ngày}}, lúc {{giờ}}, tại {{khoa}}, {{phòng}}, bác sĩ {{bác sĩ}}. Nhờ gia đình xác nhận giúp em là có đưa bé đi khám đúng hẹn ạ." Sau lời chào bot chỉ nghe và xử lý nhánh (đi / đổi / huỷ / không phải phụ huynh), không đọc lại lịch trừ khi khách hỏi; biến trống thì bỏ phần đó.
+- Khác bot gọi vào: lời chào phải **báo luôn nội dung chính** (ai gọi, gọi cho ai, ngày giờ, địa điểm, người phụ trách) và **lời nhờ xác nhận** trong cùng lượt đầu. Bản trước chào ngắn, chờ khách đáp rồi mới báo lịch; các cuộc gọi thử chỉ 17–20 giây, nhiều khả năng khách chưa nghe được lịch (chưa đọc được lời thoại để xác nhận).
+- Mẫu: "Dạ em là trợ lý tự động của …, gọi nhắc lịch hẹn của {{tên khách}}. Anh/chị có lịch hẹn ngày mai, {{ngày}}, lúc {{giờ}}, tại {{địa điểm}}, người phụ trách {{người phụ trách}}. Nhờ anh/chị xác nhận giúp em là có đến đúng hẹn ạ." Sau lời chào bot chỉ nghe và xử lý nhánh (đến / đổi / huỷ / nhầm người), không đọc lại lịch trừ khi khách hỏi; biến trống thì bỏ phần đó.
 - Lời chào là văn bản cố định: TTS đọc thẳng "17/11/2026", "09:00" (nghe cứng); đọc tự nhiên hơn: Cần xác nhận.
 

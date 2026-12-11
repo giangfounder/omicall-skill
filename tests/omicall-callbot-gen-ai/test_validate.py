@@ -105,6 +105,18 @@ class TestValidate(unittest.TestCase):
         code, out, err = run("validate_smartagent.py", self._variant(m))
         self.assertIn("PASS X18", out)
 
+    def test_x19_empty_repeat_warns(self):
+        code, out, err = run("validate_smartagent.py", os.path.join(FIX, "good.json"))
+        self.assertEqual(code, 0, out + err)
+        self.assertRegex(out, r"(?m)^WARN X19 ")
+
+    def test_x19_repeat_present_passes(self):
+        def m(g):
+            g["nodes"][0]["ai_agent_config"]["ai_analyze"]["customer_not_response"]["repeat_contents"] = [
+                "Dạ anh chị còn nghe máy không ạ?"]
+        code, out, err = run("validate_smartagent.py", self._variant(m))
+        self.assertIn("PASS X19", out)
+
     def test_allow_no_transfer_downgrades_x2(self):
         p = os.path.join(FIX, "bad_bot_can_not_answer_lech.json")
         code, out, err = run("validate_smartagent.py", p, "--allow-no-transfer", "ngoài giờ không có nhân viên")

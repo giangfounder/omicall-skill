@@ -22,7 +22,7 @@ BASE2 = HERE / "fixtures" / "omi-mcp.2026-11.md"  # bản 163ff72, trước khi 
 sys.path.insert(0, str(ROOT / "tools"))
 import sync_shared  # noqa: E402
 
-CORE_MAX = 7000  # byte; lõi omi-mcp.md nạp ở mọi skill (21,5 KB trước đợt 3; 15,3 KB trước 11/2026)
+CORE_MAX = 7400  # byte; lõi omi-mcp.md nạp ở mọi skill (7000 trước 12/2026, thêm lỗi domain vừa đăng nhập; 21,5 KB trước đợt 3; 15,3 KB trước 11/2026)
 NO_PW = ["không chứa mật khẩu"]
 
 # dòng baseline được phép đổi -> (lý do, cụm phải còn ở đâu đó trong bản mới)
@@ -102,6 +102,9 @@ CHANGED = {
 
 # dòng của BASE2 (163ff72) được phép đổi khi tách lõi -> (lý do, cụm phải còn trong bản mới)
 CHANGED2 = {
+    31: ("host tenant .omicrm.com/.io đọc bằng tabs_context; user đăng nhập nhầm trang web thay vì form cục bộ (12/2026)",
+         ["6. **Form cục bộ chỉ cất token cho script/API, không đăng nhập trang web**", "`https://<host tenant>/<đường dẫn>`",
+          "điền vào form ở địa chỉ 127.0.0.1 vừa mở"]),
     5: ("trỏ mục 2a sang omi-login.md", ["Dự phòng: `setup` không `--ui` trong terminal của user (ô nhập ẩn).",
                                           "`omi-login.md` mục 2a"]),
     8: ("danh sách CẤM chuyển sang parallel-brief.md", ["sổ chung, mẫu giao việc: `parallel.md` mục 5",

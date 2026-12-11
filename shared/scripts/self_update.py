@@ -473,6 +473,9 @@ def skill_name(s):
 
 
 def main(argv=None):
+    for s in (sys.stdout, sys.stderr):  # console cp1252 (Windows): print có dấu không được văng lỗi sau khi đã pull
+        if hasattr(s, "reconfigure"):
+            s.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--force", action="store_true", help="kiểm tra lại dù vừa kiểm trong 1 giờ")
     ap.add_argument("--link", action="store_true",

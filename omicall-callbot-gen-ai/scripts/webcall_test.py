@@ -15,7 +15,7 @@
 không ghi gì vào thư mục skill. config.json (có mật khẩu SIP) bị xoá ngay khi trang đăng ký xong.
 Cần: Google Chrome 135+ (phụ đề lời bot), pip install websocket-client edge-tts (anthropic cho ca khách AI).
 """
-import argparse, asyncio, functools, getpass, hashlib, http.server, json, os, shutil, socket, subprocess
+import argparse, asyncio, functools, getpass, hashlib, http.server, json, os, shutil, signal, socket, subprocess
 import sys, tempfile, threading, time, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -25,6 +25,7 @@ DEFAULT_SDK = '3.0.35'
 DEFAULT_VOICE = 'vi-VN-NamMinhNeural'
 DEFAULT_MODEL = 'claude-opus-5-5'
 TTS_CACHE = os.path.join(os.path.expanduser('~'), '.cache', 'omicall-skill', 'tts')
+_CHROME = None  # tiến trình Chrome do chính script mở; None = dùng Chrome đang chạy sẵn trên cổng CDP, không đóng
 
 
 # ---------- mật khẩu SIP: kho bí mật hệ điều hành (dùng chung cơ chế với omi_login.py) ----------
@@ -83,6 +84,21 @@ def serve(root):
     return 'http://localhost:%d/' % port
 
 
+def close_chrome(proc, timeout=5):
+    """Đóng Chrome do script tự mở (cả cây tiến trình trên Windows); proc None hoặc đã thoát thì bỏ qua."""
+    if proc is None or proc.poll() is not None:
+        return
+    if os.name == 'nt':  # renderer/gpu/crashpad là tiến trình con: taskkill /T đóng cả cây
+        subprocess.run(['taskkill', '/PID', str(proc.pid), '/T', '/F'], capture_output=True)
+    else:
+        proc.terminate()
+    try:
+        proc.wait(timeout)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait(timeout)
+
+
 def _tabs():
     return json.loads(urllib.request.urlopen('http://127.0.0.1:%d/json' % CDP_PORT, timeout=3).read())
 
@@ -111,7 +127,9 @@ class Page:
 
 
 def open_page(url):
-    """Mở url trong Chrome riêng (profile tạm, cổng CDP 9223), trả về Page."""
+    """Mở url trong Chrome riêng (profile tạm, cổng CDP 9223), trả về Page. Chrome do hàm này mở được giữ ở _CHROME
+    để main() đóng khi kết thúc hoặc bị dừng giữa chừng."""
+    global _CHROME
     try:
         _tabs()
         running = True
@@ -119,7 +137,7 @@ def open_page(url):
         running = False
     if not running:
         profile = os.path.join(tempfile.gettempdir(), 'omicall-webcall-chrome')
-        subprocess.Popen([find_chrome(), '--remote-debugging-port=%d' % CDP_PORT, '--user-data-dir=' + profile,
+        _CHROME = subprocess.Popen([find_chrome(), '--remote-debugging-port=%d' % CDP_PORT, '--user-data-dir=' + profile,
                           '--no-first-run', '--no-default-browser-check',
                           '--autoplay-policy=no-user-gesture-required',
                           '--use-fake-ui-for-media-stream', 'about:blank'])
@@ -329,7 +347,25 @@ def run_case(page, run_dir, rel, plan, ai=None):
             'transcript': os.path.relpath(base + '.txt', run_dir)}
 
 
+def _raise_interrupt(signum, frame):
+    raise KeyboardInterrupt
+
+
 def main():
+    """Chạy lệnh; dừng giữa chừng (Ctrl+C, SIGTERM/SIGBREAK) hay lỗi đều đóng Chrome do script tự mở.
+    Tiến trình bị giết cứng (TerminateProcess) thì không kịp dọn: xem references/webcall-test.md mục 6."""
+    for name in ('SIGTERM', 'SIGBREAK'):
+        if hasattr(signal, name):
+            signal.signal(getattr(signal, name), _raise_interrupt)
+    try:
+        _main()
+    except KeyboardInterrupt:
+        print('Đã dừng giữa chừng.', flush=True)
+    finally:
+        close_chrome(_CHROME)
+
+
+def _main():
     sys.stdout.reconfigure(encoding='utf-8')
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)

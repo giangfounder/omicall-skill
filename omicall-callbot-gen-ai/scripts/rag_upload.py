@@ -20,6 +20,7 @@ typeTrainingFile = "other"; tạo bản ghi bằng chuỗi RAG của skill omica
 
 --replace: bỏ các file cũ, chỉ giữ file vừa tải. Mặc định nối thêm, bỏ qua file trùng tên.
 --dry-run: không gửi gì, chỉ in việc sẽ làm.
+File --out đặt is_publish=false và bỏ versions (giống build_smartagent.py --new): chỉ lưu nháp.
 Token: omi_session (Bearer, kiểm hạn và claim domain khớp --domain: máy đăng nhập nhiều tenant không tải nhầm); không in token. Exit: 0 xong; 2 sai cách gọi; 4 lỗi API.
 """
 import argparse
@@ -140,6 +141,8 @@ def main(argv=None):
     knowledge['files'] = files
     data['selectedTraining'] = [dict(x) for x in files]
     data['typeTrainingFile'] = 'file'
+    script['is_publish'] = False  # chỉ lưu nháp như build_smartagent --new; is_publish:true có xuất bản thật không: Cần xác nhận
+    script.pop('versions', None)
     with open(a.out, 'w', encoding='utf-8') as f:
         json.dump(script, f, ensure_ascii=False)
     print('knowledge.files: %d file (%d mới) -> %s' % (len(files), len(added), a.out))

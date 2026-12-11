@@ -25,6 +25,8 @@ Nguồn tài liệu: https://omicrm.io/post/detail/gioi-thieu-omicall-assistant-
 
 Quy tắc viết hướng dẫn ✔ flow:
 - Giữ nguyên dòng cũ, chỉ thêm dòng mới cùng cú pháp; **chép bản gốc trước khi sửa** (cấu hình dùng chung cho mọi cuộc gọi thoả phạm vi).
+- Mỗi dòng chỉ một thông tin, có mô tả trong ngoặc, luôn kèm "không có thì ghi: <giá trị>" (mọi trường, không riêng trường danh sách). Gộp nhiều thông tin vào một dòng mà không có giá trị mặc định thì kết quả ra `null` (ví dụ "Tên: null - tuổi: null"); trường có điều kiện (ví dụ lý do từ chối) thiếu mặc định thì AI viết thành câu dài. Cần xác nhận (mới thấy trên một cuộc gọi, 12/2026).
+- Không yêu cầu "toàn bộ nội dung/nguyên văn cuộc gọi": AI Assistant chỉ tóm tắt và trích trường, trường kiểu này chỉ trả một câu diễn đạt lại yêu cầu. Cần nguyên văn thì xem Lời thoại ở màn chi tiết cuộc gọi của Voice Insights (`voice-insights-scoring.md`) hoặc API `/api/ai/speech_to_text` (mục 5). Cần xác nhận (mới thấy trên 1 cuộc gọi 3–4 phút, 12/2026).
 - Trường sẽ ghi vào thuộc tính kiểu danh sách: `Chỉ ghi MỘT trong các giá trị: <A>, <B>, …, không có thì ghi: Không xác định` — tập giá trị khớp nguyên văn thuộc tính đích (`omicall-crm-config`).
 - Kết quả **ghi trễ** sau khi cuộc gọi kết thúc → flow đọc kết quả phải Trì hoãn trước.
 
@@ -44,7 +46,7 @@ Cấu hình → AI → **Voice Insights** (`/config/ai/call-analysis/analysis-pa
 ### 3a. Dựng Voice Insights trên giao diện ✔ UI 10/2026
 Tenant mới có thể **chưa có thông số nào** (danh sách trống) — phải tự thêm. Thứ tự: thông số → mục đích cuộc gọi → bộ tiêu chí.
 
-**Thông số phân tích** — nút Thêm mới mở bảng chọn thẻ thông số (lọc Tất cả / Ngôn ngữ tự nhiên / Âm thanh). 12 thẻ gắn **PRO**, chỉ **Lịch sự** không PRO; gói chưa mở PRO → bấm thẻ báo "Bạn không có quyền sử dụng tính năng này" (kiểm trước khi hứa với khách). (Giao diện 10/2026 đếm được 13 thẻ, tài liệu 11/2026 liệt kê 14 — thẻ thiếu: Cần khảo sát.) Bấm thẻ → ngăn "Thêm thông số" bên phải → nút **Thêm mới** lưu, bảng chọn vẫn mở để thêm tiếp (thẻ đã thêm bị mờ).
+**Thông số phân tích** — nút Thêm mới mở bảng chọn thẻ thông số (lọc Tất cả / Ngôn ngữ tự nhiên / Âm thanh). 12 thẻ gắn **PRO**, chỉ **Lịch sự** không PRO; gói chưa mở PRO → bấm thẻ báo "Bạn không có quyền sử dụng tính năng này" (kiểm trước khi hứa với khách). Bảng chọn có đủ 14 thẻ: Từ khóa, Lịch sự, Cảm xúc, Đánh giá dịch vụ, Từ chối dịch vụ, Lời hẹn, Cảm xúc âm thanh, Tạp âm, Câu hỏi, Độ trễ tín hiệu, Thời gian phản hồi, Độc thoại, Tốc độ thoại, Cường độ âm thanh [đã kiểm 12/2026]. Ô số (ms, giây, delta, từ/phút) có placeholder `[0-9] Tối đa 3 ký tự` (tối đa 999); form Lịch sự mở ra đã tick sẵn cả Nhân viên và Khách hàng. Bấm thẻ → ngăn "Thêm thông số" bên phải → nút **Thêm mới** lưu, bảng chọn vẫn mở để thêm tiếp (thẻ đã thêm bị mờ).
 | Thông số | Ô bắt buộc trong form |
 |---|---|
 | Từ khóa | Áp dụng tất cả / Theo đối tượng; danh sách dòng **Từ khóa** + **Phiên âm** (tuỳ chọn, ≤48 ký tự), nút + thêm dòng |
@@ -62,9 +64,10 @@ Tenant mới có thể **chưa có thông số nào** (danh sách trống) — p
 2. Cấu hình tiêu chí (`…/evaluation-criteria/config/list`): cột trái danh sách tiêu chí, trọng số tự chia đều (link "Cấu hình" để chỉnh, tổng 100%); chọn tiêu chí → ô **Tiêu chí** (tên) + "Thêm thông số" mở ngăn điều kiện. Danh mục điều kiện bên phải: Tuỳ chỉnh (Chủ đề Ý định/Mong muốn, Tự định nghĩa), Cơ bản (Thời lượng cuộc gọi, Tỉ lệ thoại, Bao gồm từ khoá, Không bao gồm từ khoá), Ngôn ngữ tự nhiên (Lịch sự, Cảm xúc, Đánh giá dịch vụ, Từ chối dịch vụ, Câu hỏi, Lời hẹn), Âm thanh (Độc thoại, Thời gian phản hồi, Cảm xúc âm thanh, Cường độ âm thanh…). Mỗi điều kiện: Đối tượng (Tất cả / Nhân viên / Khách hàng — **giữ lựa chọn của lần trước**, kiểm lại), giá trị cần đếm (Lịch sự: Lịch sự/Không lịch sự; Cảm xúc: Vui vẻ/Bình thường/Khó chịu; Đánh giá dịch vụ: Hài lòng-Khen/Trung lập/Chê), **Số lần** hoặc **Phần trăm xuất hiện** với Trong khoảng Từ–Đến (bỏ trống Đến = "Trên X"), tuỳ chọn khung thời gian, "Thêm trường hợp khác". Trọng số các thông số trong tiêu chí tự chia đều. Nút **Thêm mới** cuối trang lưu cả bộ.
 - **Tự định nghĩa** ✔ UI 11/2026 — tiêu chí chấm bằng prompt LLM (form ghi "Model sử dụng: gpt-4o-mini"). Form: Đối tượng áp dụng chỉ **Nhân viên / Khách hàng** (không có Tất cả), **Tên thông số*** (≤256), **Mô tả** = prompt (nhiều dòng được, lưu nguyên văn), dải chip "Gợi ý" tên mẫu (Tương tác và giao tiếp, Khả năng giải quyết vấn đề, Thái độ và ngôn từ…). Không có ô ngưỡng/số lần; trong tiêu chí thẻ hiện "Tự định nghĩa" + tên thông số, ô trọng số mặc định 100%.
 - **Sửa bộ đã có** ✔ UI 11/2026: bấm thẻ bộ trong danh sách → `…/evaluation-criteria/edit/{id}` mở thẳng bước 2; "Thêm mới" cột trái tạo tiêu chí trống ("Chưa có dữ liệu"), trọng số các tiêu chí **tự chia lại đều** (3 → 4 tiêu chí = 25% mỗi cái, ghi đè tỉ lệ cũ — báo user); nút cuối trang là **Cập nhật** (lưu cả bộ, quay về danh sách, toast "Cập nhật thành công"). Thêm cùng tiêu chí vào nhiều bộ: làm lần lượt từng bộ.
-- **Chấm thử file ghi âm ngoài tổng đài** ✔ UI 11/2026: AI (thanh trên) → API → tab **Voice Insights** (`/ai/api/call-analysis/list`), nút **Tải lên File ghi âm** mở ngăn kéo-thả (≤50MB/file) → nút **Tải lên (n)**. Dòng mới hiện "Đang xử lý" (file 3–4 phút chờ hơn 1 phút), xong thành "Thành công" kèm cước (~229 VND cho 3:48); bộ lọc theo từng bộ tiêu chí phía trên bảng. Bấm vùng chọn file mở hộp chọn file của hệ điều hành; công cụ trình duyệt của agent thường không thao tác được hộp này → nhờ user chọn file, hoặc dùng công cụ điều khiển màn hình nếu phiên có. "Kho dữ liệu mẫu" chỉ là thư viện mẫu tiêu chí, không tải file được.
+- **Chấm thử file ghi âm ngoài tổng đài** ✔ UI 11/2026: AI (thanh trên) → API → tab **Voice Insights** (`/ai/api/call-analysis/list`), nút **Tải lên File ghi âm** mở ngăn kéo-thả (≤50MB/file) → nút **Tải lên (n)**. Dòng mới hiện "Đang xử lý" (file 3–4 phút chờ hơn 1 phút), xong thành "Thành công" kèm cước (~229 VND cho 3:48); bộ lọc theo từng bộ tiêu chí phía trên bảng. Bấm vùng chọn file mở hộp chọn file của hệ điều hành; công cụ trình duyệt của agent thường không thao tác được hộp này → nhờ user chọn file, hoặc dùng công cụ điều khiển màn hình nếu phiên có. "Kho dữ liệu mẫu" chỉ là thư viện mẫu bộ tiêu chí (cách dùng: mục "Kho dữ liệu mẫu" dưới đây), không tải file được.
 - Gotcha: bấm vào thẻ điều kiện đã thêm mở "Chỉnh sửa" (nút Cập nhật/Đóng), không phải Thêm thông số — nút "Thêm thông số" nằm dưới thẻ cuối.
-- Danh sách bộ tiêu chí hiện tên, số tiêu chí, khung điểm, mục đích, phạm vi nhân viên. Trên một số tenant tab thứ 4 là "Kho dữ liệu mẫu" thay cho "Trọng số" (Cần khảo sát).
+- Danh sách bộ tiêu chí hiện tên, số tiêu chí, khung điểm, mục đích, phạm vi nhân viên. Trên một số tenant tab thứ 4 là "Kho dữ liệu mẫu" thay cho "Trọng số".
+- **Kho dữ liệu mẫu** [đã kiểm 12/2026]: mở ở tab **Bộ tiêu chí** (mục "Kho dữ liệu mẫu" trên hàng tab) → `/config/ai/template/call-analysis/evaluation-criteria`. Bộ lọc Tất cả / Miễn phí / Trả phí / PRO, ngôn ngữ "Tiếng việt"; 13 bộ mẫu, mỗi trang 10. Bấm thẻ mở ngăn xem tiêu chí, trọng số và nút **Sử dụng mẫu này** (mở tab mới, bị khung trình duyệt của agent chặn — `ui-recipes.md` mục 1) → mở thẳng `/config/ai/call-analysis/evaluation-criteria/add/new?template_id=<template_id>` (`template_id` là id hệ thống, dùng được trên nhiều tenant). Form điền sẵn tên bộ, khung điểm Không tốt 0–50 / Tốt 51–85 / Xuất sắc 86–100, mục đích "Không áp dụng"; bước 2 có sẵn tiêu chí **Tự định nghĩa** (`GPT_ANALYZE`, có prompt). Trình tự: **Tiếp tục** → nút **Thêm mới** cuối trang; xong khi có toast "Thêm mới thành công" và trang về `/config/ai/call-analysis/evaluation-criteria`. Thêm nhiều bộ: mỗi lần gọi JS một bộ (`ui-recipes.md` mục 1 ý 7). Bộ mẫu chỉ có tiêu chí Tự định nghĩa có cần thêm thông số phân tích trước không: Cần xác nhận.
 
 ### 3b. Cách hoạt động và chấm điểm
 Quy trình phân tích, công thức điểm Đánh giá chất lượng, Bộ tiêu chí, SmartCall, màn chi tiết cuộc gọi và khuyến nghị cấu hình ban đầu: `references/voice-insights-scoring.md`.
@@ -88,7 +91,20 @@ Cấu hình → AI → **Chat Insights** (`/config/ai/natural-language-analysis/
 | Tiêu chí Chat Insights | `POST ai-v1-stg.omicrm.com/natural_language/criteria/get_list` |
 | Tiêu chí đánh giá (thủ công) | `GET contact-v1-stg.omicrm.com/evaluation_criteria/get_all` → `{name, scopes[], contact_ids, contact_category_ids}` |
 
-Ghi (thấy trong mã giao diện, chưa chạy): `call_transaction/assistant/add`, `…/update`. Sửa hướng dẫn tổng hợp vẫn làm trên giao diện cho tới khi đã thử ghi bằng API trên một trợ lý mới, có sự đồng ý của user.
+Ghi của Voice Insights (giao diện gọi host AI hệ thống `ai-v1-stg.omicrm.com` bằng token phiên; ghi lại bằng hook XHR trên trang, đều trả 200, 12/2026):
+
+| Việc | Lệnh gọi |
+|---|---|
+| Danh sách thông số đã có | `POST /v2/search-tenant-analysis-parameters` body `{}` |
+| Danh mục thông số (tên vi/en) | `GET /evaluation-criterias` |
+| Tạo thông số | `POST /v2/store-tenant-analysis-parameters` body `{code, tag, aiType, tagOptions?, applicableObjects, hasQualityEvaluation?}`; không gửi `id` là tạo mới; `applicableObjects` dạng `{"ALL"\|"STAFF"\|"CUSTOMER":[{value?}]}` |
+| Danh sách bộ tiêu chí | `POST /v2/search-evaluation-criteria` body `{}` |
+| Đọc bộ mẫu | `GET /v2/evaluation-criteria-detail/{template_id}` |
+| Tạo bộ tiêu chí | `POST /v2/store-evaluation-criteria` body `{name, colorHex, tenantId, appliedForStaffs, appliedForGroups, desiredClassifications:[{name, weight, criterias:[{code, value_code, applicable_object, weight, criteria_values}]}]}` → `{instance_id, payload, status_code:9999}` |
+
+Mã thông số: `POLITE`, `EMOTION`, `SERVICE_REVIEW`, `SERVICE_DENIAL`, `NEXT_STEP` (Lời hẹn), `NOISE`, `QUESTION`, `MONOLOGUE`, `SOUND_INSENSITY` (viết đúng như vậy), `SIGNAL_LAG` (chỉ `STAFF`), `RESPONSE_TIME`, `SOUND_FREQUENCY` (Cảm xúc âm thanh), `VOICE_SPEED` (có `value` và `quality_ratings`). Cần xác nhận: mã của Từ khóa; gọi thẳng bằng token của `omi_session.py` (mới thấy giao diện gọi); tenant thường có dùng cùng host `-stg` không. Ghi vào tenant chỉ khi user duyệt.
+
+Ghi AI Assistant (thấy trong mã giao diện, chưa chạy): `call_transaction/assistant/add`, `…/update`. Sửa hướng dẫn tổng hợp vẫn làm trên giao diện cho tới khi đã thử ghi bằng API trên một trợ lý mới, có sự đồng ý của user.
 
 ## 6. Kiểm thử
 - AI Assistant: một cuộc gọi thật thoả phạm vi (đúng chiều, nhân viên, đầu số, mục đích) — gọi thử chỉ khi user đồng ý → xem cửa sổ/lịch sử cuộc gọi; flow dùng kết quả → tab Lịch sử của flow.

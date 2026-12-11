@@ -423,6 +423,27 @@ class TestOmiSaveStatic(unittest.TestCase):
             self.assertNotIn("update_v2/", line)
 
 
+class TestFieldDiff(unittest.TestCase):
+    """field_diff: số và chuỗi số cùng giá trị không báo khác (builder gửi 1300.0, GET trả "1300.0")."""
+
+    def setUp(self):
+        spec = importlib.util.spec_from_file_location("omi_save_fd", SCRIPT)
+        self.m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.m)
+
+    def test_number_vs_numeric_string_equal(self):
+        d = self.m.field_diff
+        self.assertEqual(d({"x": 1300.0, "y": [5]}, {"x": "1300.0", "y": ["5"]}), [])
+        self.assertEqual(d({"x": "1300"}, {"x": 1300.0}), [])
+
+    def test_real_differences_still_reported(self):
+        d = self.m.field_diff
+        self.assertEqual(len(d({"x": 1300.0}, {"x": "1301"})), 1)
+        self.assertEqual(len(d({"x": True}, {"x": "1"})), 1)       # bool không tính là số
+        self.assertEqual(len(d({"x": 1}, {"x": "abc"})), 1)
+        self.assertEqual(len(d({"x": "0912"}, {"x": "912"})), 1)   # hai chuỗi: so nguyên văn
+
+
 if __name__ == "__main__":
     unittest.main()
 

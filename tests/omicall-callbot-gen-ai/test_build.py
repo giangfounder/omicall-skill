@@ -402,5 +402,90 @@ class TestBuild(unittest.TestCase):
         self.assertEqual(d["typeTrainingFile"], "file")
 
 
+    # --- TRANSFER_CALL: không mang dữ liệu nhân viên của base
+    def test_transfer_option_rebuilt_without_base_agent(self):
+        with open(BASE, encoding="utf-8") as f:
+            b = json.load(f)
+        a_opt = {"contact_id": "contact_A_9", "avatar": "https://img.example.invalid/A.png", "gender": "gender_A",
+                 "value": "agent_A_9", "label": "909 - Nhan vien A", "sipNumber": "909", "fullName": "Nhan vien A",
+                 "email": "nhanvien.a" + "@" + "example.invalid"}
+        xr = next(n for n in b["nodes"] if n["id"] == "xfer_1")
+        xr["actions"][0]["data"].update({"ids": ["agent_A_9"], "sip_number": "909"})
+        xo = next(o for o in b["org_nodes"] if o["id"] == "xfer_1")
+        xo["data"]["actions"][0]["datas"]["selected"] = dict(a_opt)
+        xo["data"]["actions"][0]["datas"]["typeOptions"]["Extension"] = [dict(a_opt)]
+        xo["orgDatas"][0]["datas"]["selected"] = dict(a_opt)
+        xo["orgDatas"][0]["datas"]["typeOptions"]["Extension"] = [dict(a_opt)]
+        s = self.spec()
+        s["transfer"] = {"type": "Extension", "agent": "agent_B_7"}
+        ctx = self.write("ctx.json", {"agents": [{"_id": "x_B", "agent_id": "agent_B_7", "contact_id": "contact_B_7",
+                                                  "full_name": "Nhan vien B", "sip_user": "707"}]})
+        code, out, err = self.build(self.write("s.json", s), "--new", "--context", ctx, "--out", self.p("o.json"),
+                                    base=self.write("b.json", b))
+        self.assertEqual(code, 0, out + err)
+        with open(self.p("o.json"), encoding="utf-8") as f:
+            text = f.read()
+        for leak in ("agent_A_9", "contact_A_9", "A.png", "gender_A", "909", "Nhan vien A", "nhanvien.a"):
+            self.assertNotIn(leak, text)
+        p = json.loads(text)
+        xr = next(n for n in p["nodes"] if n["id"].startswith("xfer_"))
+        self.assertEqual(xr["actions"][0]["data"]["ids"], ["agent_B_7"])
+        self.assertEqual(xr["actions"][0]["data"]["sip_number"], "707")
+        xo = next(o for o in p["org_nodes"] if o["id"] == xr["id"])
+        sel = xo["data"]["actions"][0]["datas"]["selected"]
+        self.assertEqual((sel["value"], sel["sipNumber"], sel["label"], sel["contact_id"]),
+                         ("agent_B_7", "707", "707 - Nhan vien B", "contact_B_7"))
+        self.assertEqual(xo["orgDatas"][0]["datas"]["typeOptions"]["Extension"], [sel])
+
+    def test_transfer_string_selected_in_base(self):
+        with open(BASE, encoding="utf-8") as f:
+            b = json.load(f)
+        xo = next(o for o in b["org_nodes"] if o["id"] == "xfer_1")
+        xo["data"]["actions"][0]["datas"]["selected"] = "agent_A_9"
+        code, out, err = self.build(SPEC, "--new", "--out", self.p("o.json"), base=self.write("b.json", b))
+        self.assertEqual(code, 0, out + err)
+        self.assertNotIn("Traceback", err)
+
+    # --- câu hỏi lại khi khách im lặng
+    def test_silence_written_to_runtime_and_editor(self):
+        code, out, err = self.build(SPEC, "--new", "--out", self.p("o.json"))
+        self.assertEqual(code, 0, out + err)
+        self.assertNotIn("WARN X19", out)
+        s = self.spec()
+        p = self.load_out()
+        an = p["nodes"][0]["ai_agent_config"]["ai_analyze"]
+        self.assertEqual(an["customer_not_response"]["repeat_contents"], [s["silence"]["repeat"]])
+        self.assertEqual(an["customer_not_response"]["prompt_end_conv"], s["silence"]["end"])
+        rc = next(c for c in an["conditions"] if c["id"] == "customer_not_response")
+        self.assertNotEqual(rc.get("prompt_end_conv"), s["silence"]["end"])
+        ec = next(c for c in self.begin_org(p)["conditions"] if c["id"] == "customer_not_response")
+        self.assertEqual(ec["repeatContent"], [s["silence"]["repeat"]])
+        self.assertEqual(ec["promptEndConv"], s["silence"]["end"])
+        self.assertEqual(ec["repeat"], {"label": "notRepeat", "value": "0"})
+
+    def test_no_silence_keeps_base_and_warns_x19(self):
+        s = self.spec()
+        s.pop("silence")
+        code, out, err = self.build(self.write("s.json", s), "--new", "--out", self.p("o.json"))
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("WARN X19", out)
+
+    # --- rag_upload: --out chỉ lưu nháp
+    def test_rag_upload_out_is_draft(self):
+        b = self.base_with_files()
+        b["nodes"][0]["ai_agent_config"]["knowledge"]["files"][0]["name"] = "faq.txt"
+        b["is_publish"] = True
+        b["versions"] = [{"id": "v1"}]
+        f = self.p("faq.txt")
+        with open(f, "w", encoding="utf-8") as fh:
+            fh.write("Câu hỏi mẫu")
+        # file trùng tên đã có → không tải gì (không gọi mạng) nhưng vẫn ghi --out
+        code, out, err = run("rag_upload.py", f, "--domain", "demo", "--base", self.write("b.json", b), "--out", self.p("r.json"))
+        self.assertEqual(code, 0, out + err)
+        with open(self.p("r.json"), encoding="utf-8") as fh:
+            r = json.load(fh)
+        self.assertIs(r["is_publish"], False)
+        self.assertNotIn("versions", r)
+
 if __name__ == "__main__":
     unittest.main()

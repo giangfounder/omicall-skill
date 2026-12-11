@@ -21,6 +21,10 @@
   carry_variables (mặc định = biến của ý định collect được xác nhận) vào node phân loại theo classify_labels.
   Spec cũ (collect không có ý định xác nhận) vẫn dựng như trước (nối thẳng node phân loại) nhưng in WARN X14:
   dữ liệu được ghi/gửi trước khi khách xác nhận.
+- transfer.agent = agent_id: option nhân viên (editor selected, typeOptions.Extension, orgDatas) dựng lại từ đầu theo spec
+  và tenant_context.agents, không giữ email/contact_id/nhãn của nhân viên trong base.
+- silence {repeat, end}: câu hỏi lại khi khách im lặng và câu kết thúc (đọc nguyên văn) → runtime
+  ai_analyze.customer_not_response.repeat_contents/prompt_end_conv, editor repeatContent/promptEndConv. Vắng → giữ base.
 - Base hoặc payload còn giá trị đã che '***' (ví dụ bản lưu của script_outline --save/omi_save) → exit 2, không ghi '***'
   đè lên header thật.
 - --out nằm trong thư mục skill → exit 2.
@@ -348,7 +352,8 @@ def build(spec, base_obj, mode, context=None, warns=None):
         tv = [x for x in (base_obj.get("variables") or []) if isinstance(x, dict) and x.get("type") == "COLLECT_INFO"]
         civ = [x for x in (base_obj.get("collect_info_variables") or []) if isinstance(x, dict)]
         if not (col_s and cv and cd and tv and civ):
-            raise unverified("collect_variables (intent thu biến)")
+            raise BuildError("base không có mẫu ý định thu biến (collect_variables): ghép tay 1 ý định mẫu vào bản sao base theo "
+                             "references/api-reference.md mục 'Thu thập thông tin theo intent' rồi chạy lại (đã kiểm lưu/GET 12/2026)")
         col_s = col_s + (cv[0], cd[0], tv[0], civ[0])
 
     # --- biến
@@ -409,42 +414,44 @@ def build(spec, base_obj, mode, context=None, warns=None):
     aid = ids.make("a_", "transfer_action")
     ra["id"] = aid
     agent, ext, agent_name = tr.get("agent"), tr.get("ext"), tr.get("agent_name")
+    info = {}
     if not agent:
         base_ids = (ra.get("data") or {}).get("ids") or []
         pending.append("Cần xác nhận: nhân viên nhận chuyển máy (spec.transfer.agent trống%s)" % (", đang giữ nhân viên của baseline" if base_ids and any(base_ids) else ""))
     else:
+        # ids = agent_id của nhân viên (api-reference mục TRANSFER_CALL, đã kiểm 12/2026 qua lưu/GET)
+        agents = [a for a in ((context or {}).get("agents") or []) if isinstance(a, dict)]
+        info = next((a for a in agents if str(a.get("agent_id")) == str(agent)), None) or {}
+        if context is not None and not info:
+            other = any(str(a.get(k)) == str(agent) for a in agents for k in ("_id", "contact_id"))
+            pending.append("Cần xác nhận: %s %s" % (agent, "là _id/contact_id, ids phải là agent_id" if other else "không có trong tenant_context.agents"))
+        if ext is None:
+            ext = info.get("sip_user")
+        if not agent_name:
+            agent_name = info.get("full_name")
         ra["data"]["ids"] = [str(agent)]
-        if ext is not None:
-            ra["data"]["sip_number"] = str(ext)
-        pending.append("Cần xác nhận: option.value/ids của nhân viên là _id hay agent_id (theo GET thật)")
-        if context is not None:
-            known = {str(a.get(k)) for a in (context.get("agents") or []) if isinstance(a, dict) for k in ("_id", "agent_id", "contact_id") if a.get(k)}
-            if str(agent) not in known:
-                pending.append("Cần xác nhận: nhân viên %s không có trong tenant_context.agents" % agent)
+        ra["data"]["sip_number"] = str(ext or "")
+        if not ext:
+            pending.append("Cần xác nhận: máy lẻ của nhân viên %s (spec.transfer.ext trống)" % agent)
     oa = next((a for a in ((xo.get("data") or {}).get("actions") or []) if isinstance(a, dict) and a.get("type") == "TRANSFER_CALL"), None)
     if oa is None:
         raise unverified("TRANSFER_CALL (editor)")
     oa["id"] = aid
     if agent:
-        ds = oa.get("datas") or {}
-        sel = copy.deepcopy(ds.get("selected") or {})
-        if not sel:
-            pending.append("Cần xác nhận: base không có option nhân viên để nhân bản")
-        else:
-            sel.update({"value": str(agent)})
-            if ext is not None:
-                set_if(sel, "sipNumber", str(ext))
-            if agent_name:
-                set_if(sel, "fullName", agent_name)
-            if ext is not None and agent_name:
-                set_if(sel, "label", "%s - %s" % (ext, agent_name))
-            ds["selected"] = sel
-            to = ds.get("typeOptions")
-            if isinstance(to, dict) and "Extension" in to:
-                to["Extension"] = [copy.deepcopy(sel)]
-            for od in xo.get("orgDatas") or []:
-                if isinstance(od, dict) and isinstance(od.get("datas"), dict) and "selected" in od["datas"]:
-                    od["datas"]["selected"] = copy.deepcopy(sel)
+        # dựng lại option từ đầu: không mang email/contact_id/nhãn của nhân viên trong base (base có thể từ tenant khác)
+        e, nm = str(ext or ""), str(agent_name or "")
+        sel = {k: str(info.get(k) or "") for k in ("contact_id", "avatar", "gender", "email")}
+        sel.update({"value": str(agent), "sipNumber": e, "fullName": nm, "label": " - ".join(x for x in (e, nm) if x)})
+        opts = {"Extension": [sel], "Ring_group": [], "Outer_group": []}
+        if not isinstance(oa.get("datas"), dict):
+            oa["datas"] = {}
+        ds = oa["datas"]
+        ds["selected"] = copy.deepcopy(sel)
+        ds["typeOptions"] = copy.deepcopy(opts)
+        for od in xo.get("orgDatas") or []:
+            if isinstance(od, dict) and isinstance(od.get("datas"), dict):
+                od["datas"]["selected"] = copy.deepcopy(sel)
+                od["datas"]["typeOptions"] = copy.deepcopy(opts)
     place(xo)
     nodes.append(xr)
     org_nodes.append(xo)
@@ -607,12 +614,20 @@ def build(spec, base_obj, mode, context=None, warns=None):
 
     # --- điều kiện hệ thống (luôn ở cuối)
     node_ids = {bid, xid} | {n["id"] for n in nodes}
+    silence = spec.get("silence") if isinstance(spec.get("silence"), dict) else {}
+    rep = silence.get("repeat")
+    rep = [str(x) for x in (rep if isinstance(rep, list) else [rep]) if x] if rep else None
     for sid in SYSTEM_IDS:
         r, e = copy.deepcopy(sys_pairs[sid][0]), copy.deepcopy(sys_pairs[sid][1])
         if sid == "bot_can_not_answer":
             r["next_node"] = xid
         elif r.get("next_node") not in node_ids:
             r["next_node"] = None
+        if sid == "customer_not_response":  # editor: repeatContent/promptEndConv; runtime ghi ở ai_analyze bên dưới
+            if rep:
+                e["repeatContent"] = list(rep)
+            if silence.get("end"):
+                e["promptEndConv"] = str(silence["end"])
         rt_list.append(r)
         ed_list.append(e)
     e = copy.deepcopy(edge_s_sys) if edge_s_sys else {"type": "custom"}
@@ -636,8 +651,16 @@ def build(spec, base_obj, mode, context=None, warns=None):
         an["bot_can_not_answer"]["next_node"] = xid
     else:
         raise BuildError("base thiếu ai_analyze.bot_can_not_answer → GET lại baseline")
-    if isinstance(an.get("customer_not_response"), dict) and an["customer_not_response"].get("next_node") not in node_ids:
-        an["customer_not_response"]["next_node"] = None
+    cnr = an.get("customer_not_response")
+    if isinstance(cnr, dict):
+        if cnr.get("next_node") not in node_ids:
+            cnr["next_node"] = None
+        if rep:
+            cnr["repeat_contents"] = list(rep)
+        if silence.get("end"):
+            cnr["prompt_end_conv"] = str(silence["end"])
+    elif silence:
+        pending.append("Cần xác nhận: base thiếu ai_analyze.customer_not_response, chưa ghi được spec.silence")
     kn = spec.get("knowledge") or {}
     spec_apis = kn.get("apis") if isinstance(kn.get("apis"), list) else []
     base_kn = cfg.get("knowledge") if isinstance(cfg.get("knowledge"), dict) else {}
@@ -779,7 +802,9 @@ def main(argv=None):
     ap.add_argument("--out", required=True, help="file payload ra (đặt trong scratch, không trong thư mục skill)")
     a = ap.parse_args(argv)
     if not a.base:
-        print("Thiếu --base: tạo 1 script rỗng trên editor (hoặc chọn script có sẵn), GET bằng `script_outline.py --id <id> --save`, rồi truyền file đó vào --base.", file=sys.stderr)
+        print("Thiếu --base: lấy bản GET một kịch bản AI_AGENT của tenant (`script_outline.py --list`, rồi `--id <id> --save`) "
+              "và truyền file đó vào --base. Tenant chưa có kịch bản AI_AGENT: thứ tự xử lý ở references/api-reference.md "
+              "mục 'Bài học tenant trống' (ghép payload tay rồi validate_smartagent.py --mode pre).", file=sys.stderr)
         return 2
     if not (a.new or a.update):
         print("Chọn --new (kịch bản mới) hoặc --update (sửa đúng script của base).", file=sys.stderr)

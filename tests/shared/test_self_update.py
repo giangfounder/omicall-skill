@@ -155,6 +155,20 @@ class TestSelfUpdateMain(unittest.TestCase):
             self.assertTrue(out.strip().endswith("SKILL_VERSION=omicall-a 1.0.0"))
             self.assertFalse(self.su.STAMP.exists())
 
+    def test_cp1252_console_does_not_crash(self):
+        """Console Windows cp1252: print có dấu không văng UnicodeEncodeError, vẫn in đủ dòng SKILL_VERSION."""
+        import io
+        from unittest import mock
+        raw = io.BytesIO()
+        cons = io.TextIOWrapper(raw, encoding="cp1252", errors="strict")
+        with mock.patch.object(self.su.sys, "stdout", cons):
+            code = self.su.main(["--subagent"])
+            cons.flush()
+        self.assertEqual(code, 0)
+        out = raw.getvalue().decode("utf-8")
+        self.assertIn("Chế độ subagent", out)
+        self.assertTrue(out.strip().endswith("SKILL_VERSION=omicall-a 1.0.0"))
+
     def test_no_link_without_flag(self):
         code, out = self.out([], {"OMI_SUBAGENT": ""})
         self.assertEqual(self.made, [])

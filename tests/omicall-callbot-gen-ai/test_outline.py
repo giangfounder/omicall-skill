@@ -57,6 +57,21 @@ class TestOutline(unittest.TestCase):
         self.assertEqual(m["max_tokens"], 100)
         self.assertEqual(m["token"], "***")
 
+    def test_domain_mismatch_stops_before_network(self):
+        import base64
+        import time
+
+        def b64(o):
+            return base64.urlsafe_b64encode(json.dumps(o).encode()).decode().rstrip("=")
+        tok = ".".join([b64({"alg": "HS256"}), b64({"exp": int(time.time()) + 3600, "domain": "tenantkhac",
+                                                     "tenant_id": "t1"}), "chukygia"])
+        for args in (("--id", "123"), ("--list",)):
+            code, out, err = run("script_outline.py", *args, "--domain", "congtyabc", extra_env={"OMI_TOKEN": tok})
+            self.assertNotEqual(code, 0, out + err)
+            self.assertIn("tenantkhac", err)
+            self.assertNotIn("NO_NETWORK", err)
+            self.assertNotIn("Traceback", err)
+
     def test_no_args_usage(self):
         code, out, err = run("script_outline.py")
         self.assertEqual(code, 2)

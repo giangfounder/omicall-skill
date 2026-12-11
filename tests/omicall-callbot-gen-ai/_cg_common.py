@@ -23,8 +23,8 @@ _BLOCK = (
 )
 
 
-def run(script, *args, home=None, cwd=None):
-    """Chạy script của skill bằng python -B, chặn mạng ngoài 127.0.0.1, HOME tạm."""
+def run(script, *args, home=None, cwd=None, extra_env=None):
+    """Chạy script của skill bằng python -B, chặn mạng ngoài 127.0.0.1, HOME tạm; extra_env đặt sau khi đã bỏ token thật."""
     guard_dir = tempfile.mkdtemp(prefix="cg_guard_")
     with open(os.path.join(guard_dir, "sitecustomize.py"), "w", encoding="utf-8") as f:
         f.write(_BLOCK)
@@ -32,8 +32,9 @@ def run(script, *args, home=None, cwd=None):
     home = home or tempfile.mkdtemp(prefix="cg_home_")
     env.update({"PYTHONPATH": guard_dir, "PYTHONDONTWRITEBYTECODE": "1", "NO_NETWORK": "1",
                 "HOME": home, "USERPROFILE": home, "PYTHONIOENCODING": "utf-8"})
-    for k in ("OMI_TOKEN", "OMI_TOKEN_FILE"):
+    for k in ("OMI_TOKEN", "OMI_TOKEN_FILE", "OMI_DOMAIN"):
         env.pop(k, None)
+    env.update(extra_env or {})
     p = subprocess.run([sys.executable, "-B", os.path.join(SCRIPTS, script)] + [str(a) for a in args],
                        capture_output=True, env=env, timeout=120, cwd=cwd)
     return p.returncode, p.stdout.decode("utf-8", "replace"), p.stderr.decode("utf-8", "replace")

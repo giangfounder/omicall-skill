@@ -51,6 +51,8 @@ Tab: **Chủ đề**, **Trạng thái**, **Thuộc tính**, **Nhóm tiếp nhậ
 Ca làm việc: **Cấu hình → Doanh nghiệp → Khác → Ca làm việc** (dùng cho hạn phiếu và báo cáo thời gian kết nối).
 - **Ba loại trạng thái phiếu** [tài liệu]: *Trạng thái bắt đầu* (gán khi tạo), *Trạng thái hoàn thành* (vị trí tự chọn, là mốc tính **đúng/chậm tiến độ**), *Trạng thái kết thúc* (luôn cuối, phiếu hết hiệu lực); hoàn thành và kết thúc có thể trùng vị trí. Phiếu chưa tới trạng thái hoàn thành trước **ngày hết hạn** (lấy từ cấu hình chủ đề hoặc người tạo chọn) → chậm tiến độ. Đây là SLA có sẵn, không cần OMIFlow. Nguồn: https://omicrm.io/post/detail/huong-dan-su-dung-phieu-ghi-o-omicall-post60 (bài 2023).
 
+Đổi trạng thái phiếu (popup "Cập nhật trạng thái", request `…/update?lng=vi`) sang đúng trạng thái đang có bị từ chối: `{"message":"update_to_the_same_ticket_status","status_code":-9999,"payload":{}}` (lỗi kiểm dữ liệu, không đổi gì; thấy 12/2026). Chỉ thêm nội dung thì dùng Ghi chú hoặc sửa chi tiết phiếu; trong flow/MCP đọc trạng thái hiện tại trước, trùng thì bỏ qua. Cần xác nhận: lỗi chỉ do trùng trạng thái, và MCP `update_ticket_status` có trả cùng mã không.
+
 ## 3. Thêm thuộc tính — các kiểu trường (✔ khảo sát giao diện 10/2026, chỉ xem, không lưu)
 Mở bộ thuộc tính → **Thêm thuộc tính** (cuối mỗi nhóm) → ngăn "Thêm thuộc tính": cột trái chọn kiểu, phải cấu hình, phía trên có ô xem trước. Khách hàng và Phiếu ghi có **cùng 6 kiểu**. "Thêm nhóm thuộc tính" tạo nhóm (vùng) mới trong form.
 
@@ -102,7 +104,7 @@ Cấu hình → Doanh nghiệp → **Khác** (`/config/company/other/list`):
 | **Trạng thái Tổng đài / Đa kênh / Phiếu ghi** | nguyên nhân chuyển trạng thái nhân viên và chuyển tự động, có log |
 | Giới hạn truy cập IP, Hình thức xuất dữ liệu, Bảo mật (2 lớp, hết hạn phiên) | an ninh — không đổi khi chưa có yêu cầu |
 
-Cấu hình → **Phân loại**: **Tag** (`/config/classify/tag/all`), **Nhóm** khách hàng (`/config/classify/group/customer`), **Ngành** kinh doanh (`/config/classify/business/list`) — dùng cho phân khúc, điều kiện flow, đối tượng Marketing. Tag cũng là đầu ra của AI Assistant (chức năng Phân loại Tag, `omicall-ai-insight`).
+Cấu hình → **Phân loại**: **Tag** (`/config/classify/tag/all`), **Nhóm** khách hàng (`/config/classify/group/customer`), **Ngành** kinh doanh (`/config/classify/business/list`) — dùng cho phân khúc, điều kiện flow, đối tượng Marketing. Tag cũng là đầu ra của AI Assistant (chức năng Phân loại Tag, `omicall-ai-insight`). Phiếu ghi lưu tag theo `_id`: xoá tag rồi tạo lại cùng tên thì phiếu cũ vẫn giữ `_id` cũ, file Excel xuất phiếu không tra ra tên nên cột tag hiện ObjectId 24 ký tự → muốn đổi tên thì sửa tag, đừng xoá rồi tạo lại. Chẩn đoán: 8 ký tự hex đầu của ObjectId là thời điểm tạo, so với giờ tạo của các tag đang có. Cần xác nhận (suy ra từ một file Excel, chưa kiểm trên tenant).
 
 Cấu hình → Thuộc tính có thêm tab **Đa kênh** (`/config/attribute/social/attribute`): thuộc tính của hội thoại/khách đa kênh (biến `social_*` trong flow).
 

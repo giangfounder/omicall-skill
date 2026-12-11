@@ -31,6 +31,7 @@ Mã X<n> = mục bổ sung:
       ý định mất biến trong khi webhook giữ mã cũ → mất dữ liệu — WARN
   X18 ô hỏi lại khi im lặng (repeat_contents) và câu kết thúc (prompt_end_conv) được đọc nguyên văn (✔ 11/2026):
       nội dung giống chỉ dẫn ("Khách chưa trả lời…", "Hỏi lại…") — WARN
+  X19 ai_analyze.customer_not_response.repeat_contents rỗng: chưa có câu hỏi lại khi khách im lặng (spec silence.repeat) — WARN
   --allow-no-transfer "<lý do>": bot được duyệt không chuyển máy (vd ngoài giờ) → X2 hạ từ FAIL xuống WARN
   X16 biến thu ở >= 2 ý định mà collect_variables[].remember chưa bật (Ghi nhớ thông tin) → bot hỏi lại — WARN
   X15 TRANSFER_CALL: runtime data.actionType khớp editor (datas.actionType, datas.transferType, orgDatas[].datas.transferType,
@@ -573,6 +574,14 @@ def check(sc, mode, sent=None, context=None, allow_no_transfer=None):
             x18 = False
     if x18:
         r.ok("X18", "câu hỏi lại/kết thúc là lời nói")
+
+    # X19 có câu hỏi lại khi khách im lặng
+    cnr = ((((sc.begin or {}).get("ai_agent_config") or {}).get("ai_analyze") or {}).get("customer_not_response"))
+    if isinstance(cnr, dict) and not [x for x in (cnr.get("repeat_contents") or []) if x]:
+        r.add("WARN", "X19", "chưa có câu hỏi lại khi khách im lặng (repeat_contents rỗng) — khai báo spec silence.repeat bằng câu bot nói thật",
+              "nodes[%d].ai_agent_config.ai_analyze.customer_not_response.repeat_contents" % sc.begin_idx)
+    else:
+        r.ok("X19", "có câu hỏi lại khi khách im lặng")
 
     # X8
     x8 = True

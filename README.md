@@ -19,6 +19,8 @@ Skill con dùng được riêng (`/omicall-crm-config` …) hoặc được `omi
 
 ### Bước 1 — Chuẩn bị
 - Git, Python 3.10+ (`pip install requests openpyxl`; thêm `python-docx pymupdf` để `extract_text.py` đọc docx/pdf), Node.js 18+ (cho MCP OMI).
+  - Windows thiếu công cụ: `winget install --id Git.Git -e`, `winget install --id Python.Python.3.12 -e`, `winget install --id OpenJS.NodeJS.LTS -e` (Git và Node.js xin quyền quản trị). `python.exe` trong `%LOCALAPPDATA%\Microsoft\WindowsApps` chỉ là lối tắt tới Microsoft Store: `Get-Command python` vẫn thấy nhưng chạy báo "Python was not found". Cài xong mở terminal mới, hoặc nạp lại PATH trong PowerShell: `$env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')`.
+  - Máy không có Git vẫn dùng được: chép tay thư mục skill, `self_update.py` tự tải bản zip từ GitHub khi có bản mới.
 - Claude Code (CLI, ứng dụng desktop hoặc extension IDE).
 
 ### Bước 2 — Tải repo
@@ -88,6 +90,7 @@ Khi bắt đầu một tác vụ OMI, agent phải tự kiểm tra MCP OMI (`get
 | Agent/client | Lệnh user tự chạy (agent soạn sẵn, phạm vi người dùng) | Xác minh |
 |---|---|---|
 | Codex CLI/IDE | `codex mcp add OMICall-<domain> -- python <thư mục skill>/scripts/omi_login.py serve --domain <domain>` | `codex mcp list` |
+| Ứng dụng ChatGPT trên máy tính (chế độ Codex) | Dùng chung `%USERPROFILE%\.codex\config.toml`. Không có lệnh `codex` thì thêm tay khối `[mcp_servers.OMICall-<domain>]` với `command = "python"`, `args = ["<thư mục skill>/scripts/omi_login.py", "serve", "--domain", "<domain>"]` (`omi_login.py setup` in sẵn khối này); không ghi mật khẩu vào `config.toml`. Thoát hẳn ứng dụng rồi mở phiên mới. Kết nối thành công: Cần xác nhận | gõ `/mcp` trong phiên mới |
 | Claude Code | `claude mcp add OMICall-<domain> --scope user -- python <thư mục skill>/scripts/omi_login.py serve --domain <domain>` (thường không cần: `setup --ui` tự đăng ký) | `claude mcp list` |
 | Gemini CLI | `gemini mcp add --scope user --transport stdio OMICall-<domain> python <thư mục skill>/scripts/omi_login.py serve --domain <domain>` (Cần xác nhận cú pháp) | `gemini mcp list` |
 | OpenCode | `opencode mcp add OMICall-<domain> --global -- python <thư mục skill>/scripts/omi_login.py serve --domain <domain>` (Cần xác nhận cú pháp) | `opencode mcp list` |

@@ -3,8 +3,11 @@
 
 Lệnh:
   python script_outline.py --file <script.json>          # offline, đọc GET hoặc payload đã lưu
-  python script_outline.py --id <script_id> [--save]     # GET /callbot/script/get/{id}
-  python script_outline.py --list                        # GET /callbot/script/list-by-tenant/{tenant_id}
+  python script_outline.py --id <script_id> [--save] [--domain <domain>]   # GET /callbot/script/get/{id}
+  python script_outline.py --list [--domain <domain>]                       # GET /callbot/script/list-by-tenant/{tenant_id}
+
+--domain: đặt OMI_DOMAIN và kiểm claim domain của token như omi_save.py/rag_upload.py (máy đăng nhập nhiều tenant
+không đọc nhầm tenant); token lệch domain → dừng trước khi gọi mạng.
 
 In: BEGIN, intents → next_node, nodes, connections, classifies, biến, knowledge (chỉ in số header, không in giá trị).
 --save ghi bản GET qua omi_api.save_json vào OMI_SCRATCH hoặc thư mục tạm, không ghi vào thư mục skill. Không in token.
@@ -200,7 +203,13 @@ def main(argv=None):
     g.add_argument("--id", help="GET /callbot/script/get/{id}")
     g.add_argument("--list", action="store_true", help="liệt kê script của tenant")
     ap.add_argument("--save", action="store_true", help="lưu bản GET (chỉ che giá trị bí mật) vào OMI_SCRATCH/thư mục tạm")
+    ap.add_argument("--domain", help="domain tenant; token phải đúng tenant này (đặt OMI_DOMAIN)")
     a = ap.parse_args(argv)
+    if a.domain and not a.file:
+        import omi_session
+        d = omi_session._norm_domain(a.domain)
+        os.environ["OMI_DOMAIN"] = d  # mọi lần lấy token sau đó (omi_api, omi_session) đều kiểm domain này
+        omi_session.get_token(expect_domain=d)  # lệch domain/hết hạn → SystemExit, chưa gọi mạng
     if a.file:
         try:
             with open(a.file, encoding="utf-8") as f:

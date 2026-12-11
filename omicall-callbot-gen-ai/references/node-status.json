@@ -67,7 +67,7 @@
   "template": null,
   "source": "references/api-reference.md#ACTION — TRANSFER_CALL chuyển nhân viên",
   "verified_on": null,
-  "ui_hint": "Chỉ nhân bản từ GET baseline. ids/value là _id hay agent_id: Cần xác nhận (một chỗ duy nhất: mục nguồn). Editor không nạp lại nhân viên: GET kiểm ids sau mỗi lần lưu UI (validator X3)."
+  "ui_hint": "Chỉ nhân bản từ GET baseline. ids/selected.value = agent_id, sip_number = máy lẻ (lưu/GET 12/2026; chuông đổ đúng máy khi gọi thật: Cần xác nhận, mục nguồn). Có spec.transfer.agent thì builder dựng lại option nhân viên từ đầu. Sau mỗi lần lưu UI: GET kiểm ids (validator X3)."
  },
  {
   "type": "TRANSFER_CALL Ring_group",
@@ -132,12 +132,12 @@
  {
   "type": "collect_variables (action_steps / actionStep)",
   "side": "editor",
-  "status": "unverified",
+  "status": "verified",
   "builder": "sinh",
   "template": null,
   "source": "references/api-reference.md#Thu thập thông tin theo intent",
-  "verified_on": null,
-  "ui_hint": "Tài liệu có JSON nhưng mục này không ghi nhãn kiểm chứng; nhân bản từ GET baseline có mẫu thu biến."
+  "verified_on": "2026-12",
+  "ui_hint": "Lưu add_v2 và GET đã kiểm 12/2026 (validator post PASS C8); hành vi khi gọi thật chưa kiểm. Base không có mẫu thu biến thì builder dừng exit 2: ghép tay 1 ý định mẫu vào bản sao base theo mục nguồn (runtime action_steps collect_variables, editor actionStep, BEGIN collect_variables[], editor collectData[], top-level variables và collect_info_variables) rồi build --new."
  },
  {
   "type": "knowledge.apis",

@@ -40,4 +40,5 @@ Không dùng ảnh chụp để dò vị trí menu khi đã biết đường d�
 - `npm error code ETARGET` / "No matching version found": npm giữ metadata cũ sau khi gói vừa ra bản mới → xoá cache npx (`rm -rf ~/.npm/_npx`, Windows: `%LOCALAPPDATA%\npm-cache\_npx`) rồi chạy `npx omicall-mcp@latest` (đại lý: `cxhub-mcp@latest`).
 - Server ngắt ngay khi khởi động: kiểm tra Node.js 18+.
 - Công cụ MCP không xuất hiện trong phiên: MCP được nạp khi mở phiên → cài xong phải mở phiên mới; kiểm tra bằng `claude mcp list` hoặc danh sách connector của ứng dụng.
+- Domain vừa đăng nhập trong phiên: chưa có công cụ MCP. ToolSearch theo tên domain có thể trả `OMICall-<domain khác>` cài từ trước → sai tenant: kiểm tiền tố tên công cụ trước mỗi lần gọi. Không mở phiên mới: `omi_login.py call --domain <domain> <tool> '<json>'` (chỉ công cụ đọc). [đã kiểm 12/2026]
 - Lỗi 401 / hết phiên: script/API → `omi_login.py login --domain <domain>` (`omi-login.md` mục 2a); công cụ MCP → gọi lại `login_*_mcp` (`omi-login.md` mục 2).
