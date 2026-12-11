@@ -48,6 +48,8 @@ STT chỉ ra tiếng Việt, âm thanh điện thoại 8kHz, giọng vùng miề
 ## 4b. Gắn thực thể theo chữ, ở mọi ý định
 Thực thể gắn theo **chữ có trong câu**, không theo ý định: "dạ em là má của anh hiếu đó" (người thân) vẫn gắn Tên "hiếu"; "mai mấy giờ thì gọi" (câu hỏi) vẫn gắn Ngày giờ. Câu có tên/số tiền/ngày giờ mà không gắn dạy mô hình bỏ sót. Đoạn trọn từ, không chồng nhau, tối đa 3 thực thể mỗi câu; chỉ gắn Tên khi có ngữ cảnh chắc ("của anh X", "tên là X", "gặp chị X"). Thực thể hệ thống `omi_entity_name/datetime/money` giữ nguyên mã để nền tảng tự bóc giá trị; thực thể tự đặt dùng mã tiếng Anh snake_case, tên tiếng Việt.
 
+Ngày giờ gắn **trọn cụm** chứa chữ mà bộ bóc ngày hiểu ("đầu tuần sau", "cuối tháng", "xế chiều", "tối mai"), không cắt lẻ "tuần sau" hay "chiều": bảng quy đổi buổi/vị trí trong tuần, tháng ở `api-reference.md` §4 (Bóc ngày giờ).
+
 ## 5. Tách rõ ý định dễ lẫn
 | Dễ lẫn | Cách tách |
 |---|---|

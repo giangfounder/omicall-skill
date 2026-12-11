@@ -91,6 +91,21 @@ Biến top-level: chiến dịch `{"field_name":"<mã>","field_code":"<mã>","ty
 - `SEND_WEBHOOK` (hành động "API": callbot cố định tự gọi API, ví dụ POST kết quả cuộc gọi về webhook OMIFlow) [verify JSON: GET 12/2026 sau khi dựng trên UI, đã lưu qua `add_v2` cho nhiều kịch bản; chưa gọi thử]: runtime `{"type":"SEND_WEBHOOK","data":{"url","method":"POST","headers":[{"id","key":"Content-Type","value":"application/json"}],"body_type":"raw","param_type":"json","body_json":"<chuỗi JSON, dùng {{biến}}>"}}`. Biến dùng trong body (biến khách như `{{phone_number}}`, thuộc tính tuỳ chỉnh `{{<code10>}}`, biến thu thập) phải khai ở `variables` cấp kịch bản (`{"field_name","field_code","field_value":"","field_type","type":"CONTACT","is_dynamic_attribute":true}`). Gửi đủ mọi trường mà flow nhận ghi đè, kể cả rỗng (OMIFlow: biến thiếu xoá trắng trường chữ). Thứ tự dựng: `build_callflow.py` → thêm hành động → xếp layout (nút cao thêm).
   - `ADD_TICKET`, `ADD_CONTACT` + `ASSIGN_AGENT_CONTACT`, `HOLDING_CALL`: chưa có JSON đã kiểm chứng ở skill nào → dựng trên UI rồi GET lại (Cần xác nhận cấu trúc trước khi sinh bằng script).
 
+### Bóc ngày giờ (DETECT TIME) và biến tính sẵn của biến ngày
+Nguồn: quy tắc nền tảng người dùng cung cấp 11/12/2026, chưa tự gọi thử. Áp cho biến thu bằng thực thể `omi_entity_datetime` (COLLECT_INFO, mã biến ví dụ `zUEQk399rB`).
+- `{{format_<mã biến>}}`: chữ khách nói đổi ra ngày `dd/mm/yyyy` (hôm nay 06/03/2026, "ngày mai" → `07/03/2026`).
+- `{{diff_days_<mã biến>}}`: số ngày từ hôm nay tới ngày bóc được (hôm nay = 0, ngày mai = 1); **không nhận ra ngày → `-1`**. Dùng trong `FROM_SYSTEM` để rẽ nhánh: `EQUAL 0` = hứa hôm nay, `GT 0` = ngày khác, `EQUAL -1` = không có ngày.
+- Chữ mơ hồ quy về mốc cố định:
+
+| Loại | Chữ → mốc |
+|---|---|
+| Buổi → giờ | sáng / buổi sáng 7h · trưa / buổi trưa 11h · chiều / buổi chiều 13h · xế 13h · tối / buổi tối 19h · đêm, nửa đêm, khuya 23h · rạng sáng 1h |
+| Vị trí trong tuần → thứ | đầu tuần thứ 2 · giữa tuần thứ 4 · cuối tuần thứ 7 · hết tuần chủ nhật |
+| Vị trí trong tháng → ngày | đầu tháng ngày 1 · giữa tháng ngày 15 · cuối tháng ngày 25 |
+
+- Hệ quả khi dựng nhánh: "bây giờ" và "chiều nay" đều ra `diff_days = 0`, nên nhánh "nói ngay" phải tách bằng ý định/từ khoá, không bằng `diff_days`. Bảng gốc ghi "nữa đêm" (sai chính tả); chữ STT "nửa đêm" có khớp không: Cần xác nhận.
+- Cần xác nhận: "hôm qua" (thật là -1) có lẫn với "không nhận ra" (-1) không, mốc quá khứ có ra số âm không; mốc đã qua trong kỳ ("cuối tháng" khi đã qua ngày 25, "đầu tuần" khi đang thứ 6) lấy kỳ sau hay ra số âm; chữ ngoài bảng ("sau tết", "mấy bữa nữa", "khi có lương", "tuần tới") ra gì.
+
 ### Số lần trả lời/nhắc của nhánh (đã đối chiếu kịch bản thật)
 Runtime không có trường lặp: **số câu trong `return_contents` = số lần bot trả lời/nhắc**; dùng hết thì lần sau đi `next_nodes`. Nhánh có câu trả lời **luôn có `next_nodes`** (kịch bản thật không có ngoại lệ). Editor ghi kèm: INTENT có N câu → `"repeat":{"label":["times",{"t":"l","n":N-1}],"value":"N"}`; INTENT không câu → `{"label":"notRepeat","value":"0"}`; NOT_RESPONSE → `{"label":["times",{"t":"l","n":0}],"value":"1"}`; RESPONSE_WRONG → `"repeat":0` (số).
 
